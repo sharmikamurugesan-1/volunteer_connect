@@ -177,7 +177,7 @@ describe("VolunteerConnect Frontend Unit & Integration Suite", () => {
     });
   });
 
-  it("renders DashboardLayout disconnected/stale banner with Retry Now when WebSocket is unavailable", async () => {
+  it("renders DashboardLayout with unified navigation and live sync indicator", async () => {
     vi.mocked(api.get).mockResolvedValue({
       data: {
         user: {
@@ -197,9 +197,9 @@ describe("VolunteerConnect Frontend Unit & Integration Suite", () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <AuthProvider>
-          <MemoryRouter initialEntries={["/app/volunteer"]}>
+          <MemoryRouter initialEntries={["/app"]}>
             <Routes>
-              <Route path="/app/volunteer" element={<DashboardLayout title="Volunteer Portal" navItems={[]} />}>
+              <Route path="/app" element={<DashboardLayout />}>
                 <Route index element={<div>Dash Content</div>} />
               </Route>
             </Routes>
@@ -208,7 +208,9 @@ describe("VolunteerConnect Frontend Unit & Integration Suite", () => {
       </QueryClientProvider>
     );
 
-    expect(await screen.findByText(/Live WebSocket connection lost/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Retry Now/i })).toBeInTheDocument();
+    expect(await screen.findByText("Dash Content")).toBeInTheDocument();
+    expect(screen.getByText(/Syncing\.\.\.|Live/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Events" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Shifts" })).toBeInTheDocument();
   });
 });

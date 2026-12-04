@@ -68,14 +68,14 @@ export function NotificationPanel({ enabled = true }: { enabled?: boolean }) {
             transition={{ duration: 0.16 }}
             className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-[rgba(201,244,90,0.22)] bg-[#102719] p-4 shadow-2xl z-50"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-[rgba(201,244,90,0.14)]">
+            <div className="flex items-center justify-between pb-3 border-b border-[rgba(244,247,242,0.08)]">
               <div>
-                <div className="text-xs font-bold uppercase tracking-wider text-[#F2F0D9]">Notifications</div>
-                <div className="text-[11px] text-[#A6B49D]">
-                  {unreadCount} unread • Real-time alert feed
+                <div className="text-xs font-bold text-[#F4F7F2]">Notifications</div>
+                <div className="text-[11px] text-[#9BA99E]">
+                  {unreadCount} unread updates
                 </div>
               </div>
-              <CheckCheck className="h-4 w-4 text-[#C9F45A]" />
+              <CheckCheck className="h-4 w-4 text-[#BEF264]" />
             </div>
 
             <div className="mt-3 max-h-80 overflow-y-auto space-y-2 pr-1">

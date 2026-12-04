@@ -11,6 +11,7 @@ from apps.accounts.models import UserRole
 from apps.accounts.permissions import IsApprovedUser, IsZoneLeadOrAbove
 from apps.audit.services import record_audit
 from apps.realtime.broadcasters import broadcast_attendance_updated, broadcast_audit_created
+from apps.signups.models import SignupStatus
 from .models import Attendance, AttendanceStatus
 from .serializers import AttendanceSerializer
 
@@ -28,7 +29,7 @@ class AttendanceListView(generics.ListAPIView):
             "signup__shift__zone",
             "signup__shift__event",
             "signup__volunteer__user",
-        )
+        ).filter(signup__status=SignupStatus.CONFIRMED)
         if user.role == UserRole.ADMINISTRATOR:
             return qs
         if user.role == UserRole.ORGANIZER:

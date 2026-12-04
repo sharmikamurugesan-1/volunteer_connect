@@ -42,26 +42,28 @@ export function LoginPage() {
 
         <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4">
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-[#C1CBB9]">Email or Username</label>
+            <label htmlFor="login-email" className="block text-xs font-semibold uppercase tracking-wider text-[#9BA99E]">Email or Username</label>
             <input
+              id="login-email"
               {...register("email")}
               type="text"
               placeholder="you@volunteerconnect.local"
-              className="mt-1.5 w-full rounded-xl border border-[rgba(201,244,90,0.2)] bg-[#09180F] px-3.5 py-2.5 text-sm text-[#F2F0D9] focus:border-[#C9F45A] focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-[rgba(244,247,242,0.1)] bg-[#070E0A] px-3.5 py-2.5 text-sm text-[#F4F7F2] focus:border-[#BEF264] focus:outline-none"
             />
             {errors.email && <p className="mt-1 text-xs text-red-400">{errors.email.message}</p>}
           </div>
 
           <div>
             <div className="flex items-center justify-between">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#C1CBB9]">Password</label>
-              <span className="text-[11px] text-[#A6B49D]">Contact Admin for reset</span>
+              <label htmlFor="login-password" className="block text-xs font-semibold uppercase tracking-wider text-[#9BA99E]">Password</label>
+              <span className="text-[11px] text-[#9BA99E]">Contact Admin for reset</span>
             </div>
             <input
+              id="login-password"
               {...register("password")}
               type="password"
               placeholder="••••••••"
-              className="mt-1.5 w-full rounded-xl border border-[rgba(201,244,90,0.2)] bg-[#09180F] px-3.5 py-2.5 text-sm text-[#F2F0D9] focus:border-[#C9F45A] focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-[rgba(244,247,242,0.1)] bg-[#070E0A] px-3.5 py-2.5 text-sm text-[#F4F7F2] focus:border-[#BEF264] focus:outline-none"
             />
             {errors.password && <p className="mt-1 text-xs text-red-400">{errors.password.message}</p>}
           </div>

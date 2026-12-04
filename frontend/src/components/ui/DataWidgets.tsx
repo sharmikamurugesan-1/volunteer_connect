@@ -21,14 +21,14 @@ export function MetricWidget({
   accent?: "lime" | "ivory" | "amber";
 }) {
   const valueColor =
-    accent === "lime" ? "text-[#C9F45A]" : accent === "amber" ? "text-amber-300" : "text-[#F2F0D9]";
+    accent === "lime" ? "text-[#BEF264]" : accent === "amber" ? "text-[#FBBF24]" : "text-[#F4F7F2]";
 
   return (
-    <div className="group rounded-2xl border border-[rgba(201,244,90,0.16)] bg-[#102719] p-5 transition-all hover:border-[rgba(201,244,90,0.35)] hover:-translate-y-0.5">
+    <div className="group rounded-2xl border border-[rgba(244,247,242,0.08)] bg-[#0E1A13] p-5 transition-colors hover:border-[rgba(190,242,100,0.25)]">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-medium text-[#C1CBB9]">{label}</span>
+        <span className="text-xs font-medium text-[#9BA99E]">{label}</span>
         {icon && (
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#183522] text-[#C9F45A] border border-[rgba(201,244,90,0.18)]">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#14261c] text-[#BEF264] border border-[rgba(244,247,242,0.08)]">
             {icon}
           </span>
         )}
@@ -40,7 +40,7 @@ export function MetricWidget({
           value
         )}
       </div>
-      {sublabel && <div className="mt-1 text-[11px] text-[#A6B49D]">{sublabel}</div>}
+      {sublabel && <div className="mt-1 text-[11px] text-[#9BA99E]">{sublabel}</div>}
     </div>
   );
 }
@@ -65,16 +65,16 @@ export function CapacityIndicator({
         </span>
         <span
           className={`font-mono-code text-[11px] font-semibold ${
-            isOverCapacity ? "text-amber-300" : isFull ? "text-[#C9F45A]" : "text-[#A6B49D]"
+            isOverCapacity ? "text-[#FBBF24]" : isFull ? "text-[#34D399]" : "text-[#9BA99E]"
           }`}
         >
-          {isOverCapacity ? "CP-5 OVER" : isFull ? "FULL" : `${pct}%`}
+          {isOverCapacity ? "Over Limit" : isFull ? "Full" : `${pct}%`}
         </span>
       </div>
-      <div className="h-1.5 w-full rounded-full bg-[#09180F] overflow-hidden">
+      <div className="h-1.5 w-full rounded-full bg-[#070E0A] overflow-hidden">
         <div
           className={`h-full rounded-full transition-all duration-300 ${
-            isOverCapacity ? "bg-amber-400" : isFull ? "bg-[#B6DC51]" : "bg-[#C9F45A]"
+            isOverCapacity ? "bg-[#FBBF24]" : isFull ? "bg-[#34D399]" : "bg-[#BEF264]"
           }`}
           style={{ width: `${pct}%` }}
         />

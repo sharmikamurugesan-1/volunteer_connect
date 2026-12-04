@@ -4,23 +4,24 @@
 [data-theme="forest-dark"],
 [data-theme="public-light"],
 [data-theme="app-dark"] {
-  --bg-canvas: #09180f;
-  --bg-surface: #102719;
-  --bg-elevated: #183522;
-  --border-default: rgba(201, 244, 90, 0.16);
-  --text-primary: #f2f0d9;
-  --text-secondary: #c1cbb9;
-  --text-muted: #a6b49d;
-  --accent-primary: #c9f45a;
-  --accent-hover: #b6dc51;
-  --accent-ink: #09180f;
-  --status-live: #c9f45a;
-  --status-warning: #f59e0b;
-  --status-danger: #ef4444;
+  --bg-canvas: #070e0a;
+  --bg-surface: #0e1a13;
+  --bg-elevated: #14261c;
+  --border-default: rgba(244, 247, 242, 0.08);
+  --border-accent: rgba(190, 242, 100, 0.22);
+  --text-primary: #f4f7f2;
+  --text-secondary: #9ba99e;
+  --text-muted: #7b8a7e;
+  --accent-primary: #bef264;
+  --accent-hover: #a8df4c;
+  --accent-ink: #070e0a;
+  --status-success: #34d399;
+  --status-warning: #fbbf24;
+  --status-danger: #f87171;
 }
 
 body {
-  font-family: "Manrope", system-ui, -apple-system, sans-serif;
+  font-family: "Manrope", "Inter", system-ui, -apple-system, sans-serif;
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   margin: 0;
@@ -28,8 +29,8 @@ body {
 }
 
 .font-display {
-  font-family: "Barlow Condensed", "Manrope", sans-serif;
-  letter-spacing: -0.02em;
+  font-family: "Manrope", "Inter", sans-serif;
+  letter-spacing: -0.025em;
 }
 
 .font-mono-code {
