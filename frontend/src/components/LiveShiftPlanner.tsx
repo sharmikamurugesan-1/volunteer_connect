@@ -141,16 +141,16 @@ export function LiveShiftPlanner({
   const activeSignup = activeShift ? confirmedByShift.get(activeShift.id) : undefined;
 
   return (
-    <div className="rounded-2xl border border-[rgba(201,244,90,0.18)] bg-[#102719] p-4 sm:p-6 text-[#F2F0D9]">
+    <div className="rounded-2xl border border-[rgba(244,247,242,0.08)] bg-[#0E1A13] p-4 sm:p-6 text-[#F4F7F2]">
       {/* Planner Toolbar */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-[rgba(201,244,90,0.16)]">
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-5 border-b border-[rgba(244,247,242,0.08)]">
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="live">
             <Radio className="h-3 w-3" />
-            {mode === "public-preview" ? "Live API Preview" : "Live Shift Planner"}
+            {mode === "public-preview" ? "Live Schedule" : "Shifts"}
           </Badge>
-          <span className="text-xs text-[#C1CBB9]">
-            {shifts.length} shifts • Real-time capacity & overlap protection
+          <span className="text-xs text-[#9BA99E]">
+            {shifts.length} shifts • Live availability
           </span>
         </div>
 

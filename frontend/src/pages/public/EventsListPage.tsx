@@ -77,15 +77,15 @@ export function EventsListPage() {
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <div className="font-mono-code text-xs uppercase tracking-widest text-[#C9F45A]">Event Directory</div>
-          <h1 className="mt-1 font-display text-4xl sm:text-5xl font-extrabold uppercase text-[#F2F0D9]">
+          <div className="text-xs font-semibold uppercase tracking-wider text-[#BEF264]">Community Events</div>
+          <h1 className="mt-1 text-3xl sm:text-4xl font-bold tracking-tight text-[#F4F7F2]">
             Explore Events
           </h1>
-          <p className="mt-1.5 text-sm text-[#C1CBB9]">
-            Server-side filtered directory of published community events with live shift capacity.
+          <p className="mt-1.5 text-sm text-[#9BA99E]">
+            Browse upcoming community events and check available volunteer places.
           </p>
         </div>
-        <div className="font-mono-code text-xs text-[#A6B49D]">
+        <div className="text-xs text-[#9BA99E]">
           {data?.count ?? events.length} published events
         </div>
       </div>

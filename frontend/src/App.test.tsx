@@ -40,8 +40,8 @@ describe("VolunteerConnect Frontend Unit & Integration Suite", () => {
 
   it("renders the public landing page headline", async () => {
     render(<App />);
-    expect(await screen.findByLabelText("MAKE EVERY")).toBeInTheDocument();
-    expect(screen.getByLabelText("SHIFT COUNT.")).toBeInTheDocument();
+    expect(await screen.findByText(/Make every volunteer shift/i)).toBeInTheDocument();
+    expect(screen.getByText(/Seven focused pages for volunteers and organizers/i)).toBeInTheDocument();
   });
 
   it("renders LoadingState with status label", () => {

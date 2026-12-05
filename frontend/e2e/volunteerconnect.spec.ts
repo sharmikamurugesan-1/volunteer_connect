@@ -7,9 +7,9 @@ test.describe("VolunteerConnect Unified 7-Page E2E & Visual Verification", () =>
   test("1. Public landing, Live Shift Planner, Events & Mobile layout", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/");
-    await expect(page.getByLabel("MAKE EVERY")).toBeVisible();
-    await expect(page.getByLabel("SHIFT COUNT.")).toBeVisible();
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "01_public_landing.png"), fullPage: true });
+    await expect(page.getByText(/Make every volunteer shift/i)).toBeVisible();
+    await expect(page.getByText(/Seven focused pages for volunteers and organizers/i)).toBeVisible();
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "01_public_landing.png"), fullPage: true, animations: "disabled" });
 
     const planner = page.locator("#live-planner");
     await planner.scrollIntoViewIfNeeded();
@@ -29,7 +29,7 @@ test.describe("VolunteerConnect Unified 7-Page E2E & Visual Verification", () =>
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/events");
     await expect(page.getByText("Metro Community Food & Relief Drive")).toBeVisible();
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "02_public_events.png"), fullPage: true });
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "02_public_events.png"), fullPage: true, animations: "disabled" });
   });
 
   test("2. Volunteer unified 7-page journey (Dashboard, Events, Shifts booking & cancel, Zones, Profile)", async ({ page }) => {
@@ -40,7 +40,7 @@ test.describe("VolunteerConnect Unified 7-Page E2E & Visual Verification", () =>
     await page.click('button[type="submit"]');
     await expect(page).toHaveURL(/\/app/);
     await expect(page.getByRole("heading", { name: /Welcome back, Dev Patel/i })).toBeVisible({ timeout: 10_000 });
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "05_volunteer_dashboard.png"), fullPage: true });
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "05_volunteer_dashboard.png"), fullPage: true, animations: "disabled" });
 
     // Visit all 7 unified pages
     await page.goto("/app/events");
@@ -78,7 +78,7 @@ test.describe("VolunteerConnect Unified 7-Page E2E & Visual Verification", () =>
     await page.click('button[type="submit"]');
     await expect(page).toHaveURL(/\/app/);
     await expect(page.getByRole("heading", { name: /Welcome back, Arjun Mehta/i })).toBeVisible({ timeout: 10_000 });
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "06_organizer_dashboard.png"), fullPage: true });
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "06_organizer_dashboard.png"), fullPage: true, animations: "disabled" });
     await page.goto("/app/events");
     await expect(page.getByRole("button", { name: /Create Event/i })).toBeVisible();
     await page.click("button:has-text('Sign Out')");
@@ -90,7 +90,7 @@ test.describe("VolunteerConnect Unified 7-Page E2E & Visual Verification", () =>
     await page.click('button[type="submit"]');
     await expect(page).toHaveURL(/\/app/);
     await expect(page.getByRole("heading", { name: /Welcome back, Priya Sharma/i })).toBeVisible({ timeout: 10_000 });
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "07_zone_lead_dashboard.png"), fullPage: true });
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "07_zone_lead_dashboard.png"), fullPage: true, animations: "disabled" });
     await page.goto("/app/zones");
     await expect(page.getByRole("heading", { name: "Zones & Attendance" })).toBeVisible();
     await page.click("button:has-text('Sign Out')");
@@ -102,7 +102,7 @@ test.describe("VolunteerConnect Unified 7-Page E2E & Visual Verification", () =>
     await page.click('button[type="submit"]');
     await expect(page).toHaveURL(/\/app/);
     await expect(page.getByRole("heading", { name: /Welcome back, Vikram Rao/i })).toBeVisible({ timeout: 10_000 });
-    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "08_admin_dashboard.png"), fullPage: true });
+    await page.screenshot({ path: path.join(SCREENSHOT_DIR, "08_admin_dashboard.png"), fullPage: true, animations: "disabled" });
     await page.goto("/app/people");
     await expect(page.getByRole("heading", { name: "People & Teams" })).toBeVisible();
   });
