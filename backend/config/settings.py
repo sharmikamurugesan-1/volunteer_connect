@@ -1,5 +1,6 @@
 from pathlib import Path
 import os
+from urllib.parse import urlparse
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -13,6 +14,9 @@ ALLOWED_HOSTS = [
     for h in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
     if h.strip()
 ]
+RENDER_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
+if RENDER_HOSTNAME and RENDER_HOSTNAME not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(RENDER_HOSTNAME)
 
 INSTALLED_APPS = [
     "daphne",
@@ -83,6 +87,18 @@ if os.environ.get("USE_SQLITE_FOR_UNIT_TESTS") == "1":
             "NAME": BASE_DIR / "test_unit_only.sqlite3",
         }
     }
+elif os.environ.get("DATABASE_URL"):
+    _db_url = urlparse(os.environ["DATABASE_URL"])
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": _db_url.path.lstrip("/"),
+            "USER": _db_url.username or "",
+            "PASSWORD": _db_url.password or "",
+            "HOST": _db_url.hostname or "127.0.0.1",
+            "PORT": str(_db_url.port or "5432"),
+        }
+    }
 else:
     DATABASES = {
         "default": {
@@ -143,6 +159,10 @@ CSRF_TRUSTED_ORIGINS = [
     for o in os.environ.get("CSRF_TRUSTED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
     if o.strip()
 ]
+if RENDER_HOSTNAME:
+    _render_origin = f"https://{RENDER_HOSTNAME}"
+    if _render_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_render_origin)
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_HTTPONLY = False  # Readable by Axios/fetch for X-CSRFToken header
