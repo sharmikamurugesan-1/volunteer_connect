@@ -208,7 +208,7 @@ export function EventsPage() {
                     <Button variant="secondary" size="sm" onClick={() => setSelectedEvent(e)}>
                       View Details →
                     </Button>
-                    <Link to="/app/shifts">
+                    <Link to="/shifts">
                       <Button variant="ghost" size="sm">
                         Shifts
                       </Button>
@@ -387,7 +387,7 @@ export function EventsPage() {
               <Button variant="ghost" onClick={() => setSelectedEvent(null)}>
                 Close
               </Button>
-              <Link to="/app/shifts">
+              <Link to="/shifts">
                 <Button variant="primary">View Shifts →</Button>
               </Link>
             </div>

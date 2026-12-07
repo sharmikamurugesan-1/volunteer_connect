@@ -228,10 +228,10 @@ export function DashboardPage() {
           desc="Monitor users, events and live shift operations."
           actions={
             <>
-              <Link to="/app/events">
+              <Link to="/events">
                 <Button variant="secondary">View Events</Button>
               </Link>
-              <Link to="/app/shifts">
+              <Link to="/shifts">
                 <Button variant="primary">＋ Create Shift</Button>
               </Link>
             </>
@@ -360,7 +360,7 @@ export function DashboardPage() {
                   Published and scheduled events
                 </p>
               </div>
-              <Link to="/app/events">
+              <Link to="/events">
                 <Button variant="ghost" size="sm">
                   View all →
                 </Button>
@@ -418,7 +418,7 @@ export function DashboardPage() {
                 </h3>
                 <p className="text-[10px] text-[#91a99f] mt-1 m-0">Latest platform updates</p>
               </div>
-              <Link to="/app/audit-logs">
+              <Link to="/audit-logs">
                 <Button variant="ghost" size="sm">
                   Audit logs →
                 </Button>
@@ -464,7 +464,7 @@ export function DashboardPage() {
           title="Organizer Dashboard"
           desc="Coordinate your events, shifts and volunteer requests."
           actions={
-            <Link to="/app/shifts">
+            <Link to="/shifts">
               <Button variant="primary">＋ Shift Planner</Button>
             </Link>
           }
@@ -693,7 +693,7 @@ export function DashboardPage() {
               </div>
               <Badge tone="live">Approved</Badge>
               <div className="mt-4">
-                <Link to="/app/schedule">
+                <Link to="/schedule">
                   <Button variant="primary">View My Schedule →</Button>
                 </Link>
               </div>
@@ -703,7 +703,7 @@ export function DashboardPage() {
               <p className="text-[12px] text-[#91a99f] mb-4">
                 You don't have an upcoming confirmed shift yet.
               </p>
-              <Link to="/app/shifts">
+              <Link to="/shifts">
                 <Button variant="primary">Find Available Shifts →</Button>
               </Link>
             </div>
@@ -726,7 +726,7 @@ export function DashboardPage() {
                   {new Date(e.start_at).toLocaleDateString()} · {e.location_name}
                 </div>
               </div>
-              <Link to="/app/shifts">
+              <Link to="/shifts">
                 <Button variant="secondary" size="sm">
                   Explore shifts
                 </Button>

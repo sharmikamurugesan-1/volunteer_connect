@@ -6,15 +6,7 @@ import { Toaster } from "sonner";
 import { AuthProvider } from "@/context/AuthContext";
 import { MotionRoot } from "@/components/MotionPrimitives";
 import { ErrorBoundary, LoadingState } from "@/components/StatusStates";
-import { ProtectedRoute } from "@/components/ProtectedRoute";
-import { PublicLayout } from "@/layouts/PublicLayout";
 import { DashboardLayout, UNIFIED_NAV_ITEMS } from "@/layouts/DashboardLayout";
-
-import { LandingPage } from "@/pages/public/LandingPage";
-import { EventsListPage } from "@/pages/public/EventsListPage";
-import { EventDetailPage } from "@/pages/public/EventDetailPage";
-import { LoginPage } from "@/pages/public/LoginPage";
-import { RegisterPage } from "@/pages/public/RegisterPage";
 
 const DashboardPage = lazy(() =>
   import("@/pages/app/DashboardPage").then((m) => ({ default: m.DashboardPage }))
@@ -63,26 +55,8 @@ export function AppRoutes() {
   return (
     <Suspense fallback={<LoadingState label="Loading VolunteerConnect..." />}>
       <Routes>
-        {/* Exact HTML-Reference Entry at / */}
-        <Route path="/" element={<LandingPage />} />
-
-        {/* Public Pages */}
-        <Route element={<PublicLayout />}>
-          <Route path="/events" element={<EventsListPage />} />
-          <Route path="/events/:id" element={<EventDetailPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-        </Route>
-
-        {/* Role-Aware Authenticated Workspace */}
-        <Route
-          path="/app"
-          element={
-            <ProtectedRoute allowedRoles={["VOLUNTEER", "ORGANIZER", "ZONE_LEAD", "ADMINISTRATOR"]}>
-              <DashboardLayout title="VolunteerConnect" navItems={UNIFIED_NAV_ITEMS} />
-            </ProtectedRoute>
-          }
-        >
+        {/* Direct Open Workspace at / */}
+        <Route path="/" element={<DashboardLayout title="VolunteerConnect" navItems={UNIFIED_NAV_ITEMS} />}>
           <Route index element={<DashboardPage />} />
           <Route path="users" element={<PeopleTeamsPage />} />
           <Route path="people" element={<PeopleTeamsPage />} />
@@ -99,12 +73,11 @@ export function AppRoutes() {
           <Route path="profile" element={<ProfilePage />} />
         </Route>
 
-        {/* Legacy Role Entry Redirects */}
-        <Route path="/app/volunteer/*" element={<Navigate to="/app" replace />} />
-        <Route path="/app/organizer/*" element={<Navigate to="/app" replace />} />
-        <Route path="/app/zone/*" element={<Navigate to="/app" replace />} />
-        <Route path="/app/admin/*" element={<Navigate to="/app" replace />} />
-
+        {/* Legacy /app/* & Auth Redirects -> Direct Workspace */}
+        <Route path="/app" element={<Navigate to="/" replace />} />
+        <Route path="/app/*" element={<Navigate to="/" replace />} />
+        <Route path="/login" element={<Navigate to="/" replace />} />
+        <Route path="/register" element={<Navigate to="/" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>

@@ -17,6 +17,7 @@ vi.mock("@/lib/api", () => ({
     post: vi.fn(),
     patch: vi.fn(),
   },
+  getActivePortalRole: vi.fn(() => "VOLUNTEER"),
   ensureCsrfCookie: vi.fn().mockResolvedValue(undefined),
   extractApiError: vi.fn((e: { response?: { data?: { error?: { message?: string } } } }) =>
     e?.response?.data?.error?.message || "Request failed"
@@ -40,8 +41,7 @@ describe("VolunteerConnect Frontend Unit & Integration Suite", () => {
 
   it("renders the public landing page headline", async () => {
     render(<App />);
-    expect(await screen.findByRole("heading", { name: /Administrator Command Center/i })).toBeInTheDocument();
-    expect(screen.getByText("VOLUNTEERCONNECT")).toBeInTheDocument();
+    expect(await screen.findByText("VOLUNTEERCONNECT")).toBeInTheDocument();
   });
 
   it("renders LoadingState with status label", () => {

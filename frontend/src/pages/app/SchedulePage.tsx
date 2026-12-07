@@ -25,7 +25,7 @@ export function SchedulePage() {
           </h1>
           <p className="text-[12px] text-[#91a99f] m-0">Your confirmed volunteer assignments.</p>
         </div>
-        <Link to="/app/shifts">
+        <Link to="/shifts">
           <Button variant="primary">＋ Find More Shifts</Button>
         </Link>
       </div>

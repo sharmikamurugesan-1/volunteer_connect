@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   Activity,
@@ -6,10 +6,8 @@ import {
   Bell,
   Calendar,
   CheckCircle2,
-  ChevronDown,
   Clock,
   LayoutDashboard,
-  LogOut,
   MapPin,
   Menu,
   Search,
@@ -23,6 +21,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useLiveSync } from "@/hooks/useLiveSync";
 import { FadeInPanel } from "@/components/MotionPrimitives";
 import { NotificationPanel } from "@/components/ui/NotificationPanel";
+import type { UserRole } from "@/types/domain";
 
 export interface NavItem {
   to: string;
@@ -37,16 +36,16 @@ export interface NavGroup {
 }
 
 export const UNIFIED_NAV_ITEMS: NavItem[] = [
-  { to: "/app", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" />, end: true },
-  { to: "/app/users", label: "Users", icon: <Users className="h-4 w-4" /> },
-  { to: "/app/roles", label: "Roles", icon: <Shield className="h-4 w-4" /> },
-  { to: "/app/events", label: "Events", icon: <Calendar className="h-4 w-4" /> },
-  { to: "/app/shifts", label: "Shifts", icon: <Clock className="h-4 w-4" /> },
-  { to: "/app/signups", label: "Signups", icon: <Award className="h-4 w-4" /> },
-  { to: "/app/zones", label: "Zones", icon: <MapPin className="h-4 w-4" /> },
-  { to: "/app/attendance", label: "Attendance", icon: <CheckCircle2 className="h-4 w-4" /> },
-  { to: "/app/audit-logs", label: "Audit Logs", icon: <Activity className="h-4 w-4" /> },
-  { to: "/app/settings", label: "Settings", icon: <Settings className="h-4 w-4" /> },
+  { to: "/", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" />, end: true },
+  { to: "/users", label: "Users", icon: <Users className="h-4 w-4" /> },
+  { to: "/roles", label: "Roles", icon: <Shield className="h-4 w-4" /> },
+  { to: "/events", label: "Events", icon: <Calendar className="h-4 w-4" /> },
+  { to: "/shifts", label: "Shifts", icon: <Clock className="h-4 w-4" /> },
+  { to: "/signups", label: "Signups", icon: <Award className="h-4 w-4" /> },
+  { to: "/zones", label: "Zones", icon: <MapPin className="h-4 w-4" /> },
+  { to: "/attendance", label: "Attendance", icon: <CheckCircle2 className="h-4 w-4" /> },
+  { to: "/audit-logs", label: "Audit Logs", icon: <Activity className="h-4 w-4" /> },
+  { to: "/settings", label: "Settings", icon: <Settings className="h-4 w-4" /> },
 ];
 
 function getRoleNavGroups(role?: string): NavGroup[] {
@@ -56,21 +55,21 @@ function getRoleNavGroups(role?: string): NavGroup[] {
         {
           group: "WORKSPACE",
           items: [
-            { to: "/app", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" />, end: true },
-            { to: "/app/users", label: "Users", icon: <Users className="h-4 w-4" /> },
-            { to: "/app/roles", label: "Roles", icon: <Shield className="h-4 w-4" /> },
-            { to: "/app/events", label: "Events", icon: <Calendar className="h-4 w-4" /> },
-            { to: "/app/shifts", label: "Shifts", icon: <Clock className="h-4 w-4" /> },
-            { to: "/app/signups", label: "Signups", icon: <Award className="h-4 w-4" /> },
-            { to: "/app/zones", label: "Zones", icon: <MapPin className="h-4 w-4" /> },
-            { to: "/app/attendance", label: "Attendance", icon: <CheckCircle2 className="h-4 w-4" /> },
+            { to: "/", label: "Overview", icon: <LayoutDashboard className="h-4 w-4" />, end: true },
+            { to: "/users", label: "Users", icon: <Users className="h-4 w-4" /> },
+            { to: "/roles", label: "Roles", icon: <Shield className="h-4 w-4" /> },
+            { to: "/events", label: "Events", icon: <Calendar className="h-4 w-4" /> },
+            { to: "/shifts", label: "Shifts", icon: <Clock className="h-4 w-4" /> },
+            { to: "/signups", label: "Signups", icon: <Award className="h-4 w-4" /> },
+            { to: "/zones", label: "Zones", icon: <MapPin className="h-4 w-4" /> },
+            { to: "/attendance", label: "Attendance", icon: <CheckCircle2 className="h-4 w-4" /> },
           ],
         },
         {
           group: "GOVERNANCE",
           items: [
-            { to: "/app/audit-logs", label: "Audit Logs", icon: <Activity className="h-4 w-4" /> },
-            { to: "/app/settings", label: "Settings", icon: <Settings className="h-4 w-4" /> },
+            { to: "/audit-logs", label: "Audit Logs", icon: <Activity className="h-4 w-4" /> },
+            { to: "/settings", label: "Settings", icon: <Settings className="h-4 w-4" /> },
           ],
         },
       ];
@@ -79,14 +78,14 @@ function getRoleNavGroups(role?: string): NavGroup[] {
         {
           group: "OPERATIONS",
           items: [
-            { to: "/app", label: "My Dashboard", icon: <LayoutDashboard className="h-4 w-4" />, end: true },
-            { to: "/app/events", label: "My Events", icon: <Calendar className="h-4 w-4" /> },
-            { to: "/app/shifts", label: "Shift Planner", icon: <Clock className="h-4 w-4" /> },
-            { to: "/app/signups", label: "Signups", icon: <Award className="h-4 w-4" /> },
-            { to: "/app/users", label: "Volunteers", icon: <Users className="h-4 w-4" /> },
-            { to: "/app/attendance", label: "Attendance", icon: <CheckCircle2 className="h-4 w-4" /> },
-            { to: "/app/notifications", label: "Notifications", icon: <Bell className="h-4 w-4" /> },
-            { to: "/app/profile", label: "My Profile", icon: <UserIcon className="h-4 w-4" /> },
+            { to: "/", label: "My Dashboard", icon: <LayoutDashboard className="h-4 w-4" />, end: true },
+            { to: "/events", label: "My Events", icon: <Calendar className="h-4 w-4" /> },
+            { to: "/shifts", label: "Shift Planner", icon: <Clock className="h-4 w-4" /> },
+            { to: "/signups", label: "Signups", icon: <Award className="h-4 w-4" /> },
+            { to: "/users", label: "Volunteers", icon: <Users className="h-4 w-4" /> },
+            { to: "/attendance", label: "Attendance", icon: <CheckCircle2 className="h-4 w-4" /> },
+            { to: "/notifications", label: "Notifications", icon: <Bell className="h-4 w-4" /> },
+            { to: "/profile", label: "My Profile", icon: <UserIcon className="h-4 w-4" /> },
           ],
         },
       ];
@@ -95,13 +94,13 @@ function getRoleNavGroups(role?: string): NavGroup[] {
         {
           group: "ZONE OPERATIONS",
           items: [
-            { to: "/app", label: "My Dashboard", icon: <LayoutDashboard className="h-4 w-4" />, end: true },
-            { to: "/app/users", label: "My Volunteers", icon: <Users className="h-4 w-4" /> },
-            { to: "/app/shifts", label: "Zone Shifts", icon: <Clock className="h-4 w-4" /> },
-            { to: "/app/signups", label: "Assignments", icon: <Award className="h-4 w-4" /> },
-            { to: "/app/attendance", label: "Attendance", icon: <CheckCircle2 className="h-4 w-4" /> },
-            { to: "/app/notifications", label: "Notifications", icon: <Bell className="h-4 w-4" /> },
-            { to: "/app/profile", label: "My Profile", icon: <UserIcon className="h-4 w-4" /> },
+            { to: "/", label: "My Dashboard", icon: <LayoutDashboard className="h-4 w-4" />, end: true },
+            { to: "/users", label: "My Volunteers", icon: <Users className="h-4 w-4" /> },
+            { to: "/shifts", label: "Zone Shifts", icon: <Clock className="h-4 w-4" /> },
+            { to: "/signups", label: "Assignments", icon: <Award className="h-4 w-4" /> },
+            { to: "/attendance", label: "Attendance", icon: <CheckCircle2 className="h-4 w-4" /> },
+            { to: "/notifications", label: "Notifications", icon: <Bell className="h-4 w-4" /> },
+            { to: "/profile", label: "My Profile", icon: <UserIcon className="h-4 w-4" /> },
           ],
         },
       ];
@@ -110,13 +109,13 @@ function getRoleNavGroups(role?: string): NavGroup[] {
         {
           group: "MY VOLUNTEERING",
           items: [
-            { to: "/app", label: "My Dashboard", icon: <LayoutDashboard className="h-4 w-4" />, end: true },
-            { to: "/app/events", label: "Find Events", icon: <Calendar className="h-4 w-4" /> },
-            { to: "/app/shifts", label: "Available Shifts", icon: <Clock className="h-4 w-4" /> },
-            { to: "/app/schedule", label: "My Schedule", icon: <CheckCircle2 className="h-4 w-4" /> },
-            { to: "/app/signups", label: "My Signups", icon: <Award className="h-4 w-4" /> },
-            { to: "/app/notifications", label: "Notifications", icon: <Bell className="h-4 w-4" /> },
-            { to: "/app/profile", label: "My Profile", icon: <UserIcon className="h-4 w-4" /> },
+            { to: "/", label: "My Dashboard", icon: <LayoutDashboard className="h-4 w-4" />, end: true },
+            { to: "/events", label: "Find Events", icon: <Calendar className="h-4 w-4" /> },
+            { to: "/shifts", label: "Available Shifts", icon: <Clock className="h-4 w-4" /> },
+            { to: "/schedule", label: "My Schedule", icon: <CheckCircle2 className="h-4 w-4" /> },
+            { to: "/signups", label: "My Signups", icon: <Award className="h-4 w-4" /> },
+            { to: "/notifications", label: "Notifications", icon: <Bell className="h-4 w-4" /> },
+            { to: "/profile", label: "My Profile", icon: <UserIcon className="h-4 w-4" /> },
           ],
         },
       ];
@@ -136,16 +135,14 @@ export function DashboardLayout({
   title?: string;
   navItems?: NavItem[];
 }) {
-  const { user, logout } = useAuth();
+  const { user, switchRole } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
   const [quickJump, setQuickJump] = useState("");
   const [clockText, setClockText] = useState(() =>
     new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
   );
-  const profileRef = useRef<HTMLDivElement>(null);
   const { status } = useLiveSync(!!user);
 
   useEffect(() => {
@@ -156,22 +153,6 @@ export function DashboardLayout({
     }, 1000);
     return () => window.clearInterval(id);
   }, []);
-
-  const handleLogout = async () => {
-    await logout();
-    navigate("/login");
-  };
-
-  useEffect(() => {
-    if (!profileOpen) return;
-    const onDocClick = (e: MouseEvent) => {
-      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
-        setProfileOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", onDocClick);
-    return () => document.removeEventListener("mousedown", onDocClick);
-  }, [profileOpen]);
 
   const navGroups = useMemo(() => getRoleNavGroups(user?.role), [user?.role]);
   const flatNavItems = useMemo(() => navGroups.flatMap((g) => g.items), [navGroups]);
@@ -190,9 +171,14 @@ export function DashboardLayout({
     return flatNavItems.filter((item) => item.label.toLowerCase().includes(q));
   }, [flatNavItems, quickJump]);
 
-  const roleLabel = user?.role ? ROLE_LABELS[user.role] ?? "Member" : "Member";
+  const roleLabel = user?.role ? ROLE_LABELS[user.role] ?? "Administrator" : "Administrator";
   const portalTitle = user?.role === "ADMINISTRATOR" ? "Admin Command Center" : `${roleLabel} Portal`;
-  const roleChip = `${user?.user_code || "USR-0001"} · ${(user?.role || "MEMBER").replace("_", " ")}`;
+  const roleChip = `${user?.user_code || "USR-0001"} · ${(user?.role || "ADMINISTRATOR").replace("_", " ")}`;
+
+  const handleRoleSwitch = async (nextRole: UserRole) => {
+    await switchRole(nextRole);
+    navigate("/");
+  };
 
   return (
     <div data-theme="forest-dark" className="vc-app">
@@ -207,7 +193,7 @@ export function DashboardLayout({
       {/* Left Sidebar (258px sticky) */}
       <aside className={`vc-sidebar ${sidebarOpen ? "open" : ""}`}>
         <div className="vc-brand justify-between">
-          <Link to="/app" className="flex items-center gap-2.5 text-[#e9f2ed] no-underline">
+          <Link to="/" className="flex items-center gap-2.5 text-[#e9f2ed] no-underline">
             <div className="vc-brand-mark">▦</div>
             <span>VOLUNTEERCONNECT</span>
           </Link>
@@ -318,62 +304,17 @@ export function DashboardLayout({
 
             <NotificationPanel enabled={!!user} />
 
-            {/* Profile Dropdown */}
-            <div ref={profileRef} className="relative">
-              <button
-                type="button"
-                onClick={() => setProfileOpen((v) => !v)}
-                aria-label="Account menu"
-                className="flex items-center gap-2 rounded-full border border-[rgba(139,205,183,0.16)] bg-[#143128] px-3 py-1.5 text-[11px] text-[#dce8d8] hover:border-[rgba(112,214,192,0.4)] transition-colors"
-              >
-                <span className="text-[#c5e88a]">♙</span>
-                <span className="hidden sm:inline font-medium max-w-[130px] truncate">
-                  {user?.full_name || roleLabel}
-                </span>
-                <ChevronDown className="h-3 w-3 text-[#91a99f]" />
-              </button>
-
-              {profileOpen && (
-                <div className="absolute right-0 mt-2 w-56 rounded-[15px] border border-[rgba(139,205,183,0.2)] bg-[#102820] p-3 shadow-2xl z-50 text-xs">
-                  <div className="pb-2.5 border-b border-[rgba(139,205,183,0.13)]">
-                    <div className="font-semibold text-[#e9f2ed] truncate">{user?.full_name}</div>
-                    <div className="text-[10px] text-[#91a99f] mt-0.5">
-                      {roleLabel} · {user?.email}
-                    </div>
-                  </div>
-                  <div className="pt-2 space-y-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProfileOpen(false);
-                        navigate("/app/profile");
-                      }}
-                      className="w-full rounded-lg px-2.5 py-1.5 text-left text-[#e9f2ed] hover:bg-[#143329]"
-                    >
-                      My Profile
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setProfileOpen(false);
-                        navigate("/");
-                      }}
-                      className="w-full rounded-lg px-2.5 py-1.5 text-left text-[#91a99f] hover:bg-[#143329] hover:text-[#e9f2ed]"
-                    >
-                      Public Home
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleLogout}
-                      className="flex w-full items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-left text-[#e98f91] hover:bg-[rgba(233,143,145,0.12)]"
-                    >
-                      <LogOut className="h-3.5 w-3.5" />
-                      Sign Out
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
+            <select
+              value={user?.role || "ADMINISTRATOR"}
+              onChange={(e) => handleRoleSwitch(e.target.value as UserRole)}
+              aria-label="Switch portal role"
+              className="rounded-full border border-[rgba(139,205,183,0.16)] bg-[#143128] px-3 py-1.5 text-[11px] text-[#dce8d8] outline-none cursor-pointer hover:border-[rgba(112,214,192,0.4)] transition-colors"
+            >
+              <option value="ADMINISTRATOR">♙ &nbsp; Administrator</option>
+              <option value="ORGANIZER">♙ &nbsp; Organizer</option>
+              <option value="ZONE_LEAD">♙ &nbsp; Zone Lead</option>
+              <option value="VOLUNTEER">♙ &nbsp; Volunteer</option>
+            </select>
           </div>
         </header>
 
