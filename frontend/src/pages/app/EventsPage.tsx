@@ -110,7 +110,7 @@ export function EventsPage() {
             <span>Total Events</span>
             <span className="vc-kpi-icon">▦</span>
           </div>
-          <div className="vc-kpi-value">{events.length}</div>
+          <div className="vc-kpi-value">{eventsData?.count ?? events.length}</div>
           <div className="vc-kpi-note">All event records</div>
         </div>
         <div className="vc-card vc-kpi">

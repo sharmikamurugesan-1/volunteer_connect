@@ -69,7 +69,7 @@ export function SignupsPage() {
             <span>Total Signups</span>
             <span className="vc-kpi-icon">☷</span>
           </div>
-          <div className="vc-kpi-value">{signups.length}</div>
+          <div className="vc-kpi-value">{data?.count ?? signups.length}</div>
           <div className="vc-kpi-note">All requests</div>
         </div>
         <div className="vc-card vc-kpi">

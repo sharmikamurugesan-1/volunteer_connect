@@ -88,7 +88,7 @@ export function AttendancePage() {
             <span>Assigned</span>
             <span className="vc-kpi-icon">♙</span>
           </div>
-          <div className="vc-kpi-value">{records.length}</div>
+          <div className="vc-kpi-value">{data?.count ?? records.length}</div>
           <div className="vc-kpi-note">Volunteers on shifts</div>
         </div>
         <div className="vc-card vc-kpi">

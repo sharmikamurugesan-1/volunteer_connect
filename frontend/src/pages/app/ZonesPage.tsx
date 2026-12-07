@@ -98,7 +98,7 @@ export function ZonesPage() {
             <span>Total Zones</span>
             <span className="vc-kpi-icon">⌖</span>
           </div>
-          <div className="vc-kpi-value">{zones.length}</div>
+          <div className="vc-kpi-value">{zonesData?.count ?? zones.length}</div>
           <div className="vc-kpi-note">Configured zones</div>
         </div>
         <div className="vc-card vc-kpi">
@@ -106,7 +106,7 @@ export function ZonesPage() {
             <span>Active Zones</span>
             <span className="vc-kpi-icon">◉</span>
           </div>
-          <div className="vc-kpi-value">{zones.length}</div>
+          <div className="vc-kpi-value">{zonesData?.count ?? zones.length}</div>
           <div className="vc-kpi-note">Currently operating</div>
         </div>
         <div className="vc-card vc-kpi">

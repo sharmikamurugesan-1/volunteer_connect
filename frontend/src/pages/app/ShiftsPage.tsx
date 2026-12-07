@@ -154,7 +154,7 @@ export function ShiftsPage() {
             <span>Total Shifts</span>
             <span className="vc-kpi-icon">◷</span>
           </div>
-          <div className="vc-kpi-value">{shifts.length}</div>
+          <div className="vc-kpi-value">{shiftsData?.count ?? shifts.length}</div>
           <div className="vc-kpi-note">Across upcoming events</div>
         </div>
         <div className="vc-card vc-kpi">
