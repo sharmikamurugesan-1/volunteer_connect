@@ -7,6 +7,13 @@ from rest_framework.response import Response
 
 @api_view(["GET"])
 @permission_classes([AllowAny])
+def api_root(request):
+    """Root API status endpoint."""
+    return Response({"message": "VolunteerConnect API is running", "status": "ok"})
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
 def health_check(request):
     """Health-check endpoint verifying API & database connectivity."""
     db_status = "ok"
