@@ -63,9 +63,11 @@ export function AppRoutes() {
   return (
     <Suspense fallback={<LoadingState label="Loading VolunteerConnect..." />}>
       <Routes>
-        {/* Public Website */}
+        {/* Exact HTML-Reference Entry at / */}
+        <Route path="/" element={<LandingPage />} />
+
+        {/* Public Pages */}
         <Route element={<PublicLayout />}>
-          <Route path="/" element={<LandingPage />} />
           <Route path="/events" element={<EventsListPage />} />
           <Route path="/events/:id" element={<EventDetailPage />} />
           <Route path="/login" element={<LoginPage />} />
