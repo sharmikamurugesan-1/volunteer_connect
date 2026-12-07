@@ -1,5 +1,5 @@
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from apps.core.views import api_root
 
@@ -19,4 +19,5 @@ urlpatterns = [
     path("api/v1/", include("apps.notifications.urls")),
     path("api/v1/audit-logs/", include("apps.audit.urls")),
     path("api/v1/analytics/", include("apps.analytics.urls")),
+    re_path(r"^(?!api/|admin/|static/|media/|ws/).*$", api_root, name="spa-fallback"),
 ]

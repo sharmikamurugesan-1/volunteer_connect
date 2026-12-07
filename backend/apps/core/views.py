@@ -1,5 +1,7 @@
+from django.conf import settings
 from django.db import connection
 from django.http import JsonResponse
+from django.shortcuts import render
 from django.utils import timezone
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
@@ -7,7 +9,10 @@ from rest_framework.response import Response
 
 
 def api_root(request):
-    """Root API status endpoint."""
+    """Serve built React SPA index.html when present, else JSON status."""
+    index_file = settings.BASE_DIR.parent / "frontend" / "dist" / "index.html"
+    if index_file.exists():
+        return render(request, "index.html")
     return JsonResponse({"message": "VolunteerConnect API is running", "status": "ok"})
 
 
