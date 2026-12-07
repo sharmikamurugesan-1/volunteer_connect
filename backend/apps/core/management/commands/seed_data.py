@@ -48,20 +48,21 @@ class Command(BaseCommand):
             return user
 
         admin = get_or_create_user("admin_vikram", "admin@volunteerconnect.local", "Vikram Rao", UserRole.ADMINISTRATOR, is_staff=True)
-        org1 = get_or_create_user("org_arjun", "organizer1@volunteerconnect.local", "Arjun Mehta", UserRole.ORGANIZER)
-        org2 = get_or_create_user("org_meera", "organizer2@volunteerconnect.local", "Meera Iyer", UserRole.ORGANIZER)
-        zl1 = get_or_create_user("zl_priya", "zonelead1@volunteerconnect.local", "Priya Sharma", UserRole.ZONE_LEAD)
-        zl2 = get_or_create_user("zl_kabir", "zonelead2@volunteerconnect.local", "Kabir Menon", UserRole.ZONE_LEAD)
+        org1 = get_or_create_user("org_priya", "priya@example.com", "Priya S", UserRole.ORGANIZER)
+        org2 = get_or_create_user("org_arjun", "organizer1@volunteerconnect.local", "Arjun Mehta", UserRole.ORGANIZER)
+        zl1 = get_or_create_user("zl_rahul", "rahul@example.com", "Rahul M", UserRole.ZONE_LEAD)
+        zl2 = get_or_create_user("zl_priya", "zonelead1@volunteerconnect.local", "Priya Sharma", UserRole.ZONE_LEAD)
 
         volunteers = []
         vol_specs = [
+            ("vol_arun", "arun@example.com", "Arun Kumar", "First Aid, Check-In Desk"),
+            ("vol_kavya", "kavya@example.com", "Kavya R", "Supply Sorting, Registration"),
+            ("vol_meena", "meena@example.com", "Meena K", "Inventory Audit, Zone Support"),
             ("vol_maya", "volunteer1@volunteerconnect.local", "Maya Nair", "First Aid, Check-In Desk"),
-            ("vol_rohan", "volunteer2@volunteerconnect.local", "Rohan Das", "Logistics, Crowd Flow"),
-            ("vol_ananya", "volunteer3@volunteerconnect.local", "Ananya Verma", "Hydration Station, Registration"),
-            ("vol_dev", "volunteer4@volunteerconnect.local", "Dev Patel", "Stage Setup, Audio Support"),
         ]
         for uname, email, fname, skills in vol_specs:
-            u = get_or_create_user(uname, email, fname, UserRole.VOLUNTEER)
+            status = ApprovalStatus.PENDING if email == "kavya@example.com" else ApprovalStatus.APPROVED
+            u = get_or_create_user(uname, email, fname, UserRole.VOLUNTEER, approval_status=status)
             vp, _ = Volunteer.objects.get_or_create(
                 user=u,
                 defaults={"skills_summary": skills, "availability_notes": "Weekends 07:00-18:00"},
@@ -149,16 +150,22 @@ class Command(BaseCommand):
             defaults={"zone": z1, "author": org1, "body": "Please report to Civic Grounds Hall A 15 minutes before shift start.", "priority": AnnouncementPriority.INFO},
         )
 
-        record_audit(
-            actor=admin,
-            actor_role=admin.role,
-            action="SEED_DATA_INITIALIZED",
-            target_model="System",
-            target_id="seed_data",
-            old_state=None,
-            new_state={"events": 3, "zones": 4, "shifts": 6},
-            result="ALLOWED",
-        )
+        for action_name, model_name, res in [
+            ("New user registered", "User", "ALLOWED"),
+            ("Assignment rejected", "Signup", "REJECTED"),
+            ("Volunteer signup approved", "Signup", "ALLOWED"),
+            ("Shift capacity updated", "Shift", "ALLOWED"),
+        ]:
+            record_audit(
+                actor=admin,
+                actor_role=admin.role,
+                action=action_name,
+                target_model=model_name,
+                target_id="seed_data",
+                old_state=None,
+                new_state={"events": 3, "zones": 4, "shifts": 6},
+                result=res,
+            )
 
         if scale == "full":
             self._seed_full_scale(get_or_create_user, admin, now)
