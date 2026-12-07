@@ -1,4 +1,6 @@
+from django.core.management import call_command
 from django.db.models import F, Sum
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -177,5 +179,74 @@ class OperationsCopilotQueryView(APIView):
                 "summary": summary,
                 "results": data,
                 "suggested_action": suggested_action,
+            }
+        )
+
+
+class PublicOverviewView(APIView):
+    """Public read-only overview metrics for the entry Command Center (auto-seeds if DB is empty)."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        if Event.objects.count() == 0:
+            try:
+                call_command("seed_data", scale="full")
+            except Exception:
+                pass
+
+        total_users = User.objects.count()
+        pending_approvals = User.objects.filter(approval_status=ApprovalStatus.PENDING).count()
+        published_events = Event.objects.all().order_by("start_at")
+        shifts_qs = Shift.objects.select_related("event", "zone").all().order_by("shift_code")
+        agg = shifts_qs.aggregate(total_capacity=Sum("capacity"), total_confirmed=Sum("confirmed_count"))
+        cap = agg["total_capacity"] or 0
+        conf = agg["total_confirmed"] or 0
+
+        return Response(
+            {
+                "total_users": total_users,
+                "pending_approvals": pending_approvals,
+                "total_events": published_events.count(),
+                "active_signups": Signup.objects.filter(status=SignupStatus.CONFIRMED).count(),
+                "active_shifts": shifts_qs.filter(status=ShiftStatus.PUBLISHED).count(),
+                "total_shifts": shifts_qs.count(),
+                "fill_rate_pct": round((conf / cap) * 100) if cap > 0 else 0,
+                "role_distribution": {
+                    "volunteer": User.objects.filter(role=UserRole.VOLUNTEER).count(),
+                    "organizer": User.objects.filter(role=UserRole.ORGANIZER).count(),
+                    "zone_lead": User.objects.filter(role=UserRole.ZONE_LEAD).count(),
+                    "administrator": User.objects.filter(role=UserRole.ADMINISTRATOR).count(),
+                },
+                "shift_occupancy": [
+                    {
+                        "id": str(s.id),
+                        "shift_code": s.shift_code,
+                        "title": s.title,
+                        "confirmed_count": s.confirmed_count,
+                        "capacity": s.capacity,
+                    }
+                    for s in shifts_qs[:4]
+                ],
+                "upcoming_events": [
+                    {
+                        "id": str(e.id),
+                        "title": e.title,
+                        "start_at": e.start_at.isoformat(),
+                        "location_name": e.location_name,
+                        "status": e.status,
+                    }
+                    for e in published_events[:5]
+                ],
+                "recent_activity": [
+                    {
+                        "id": str(a.id),
+                        "action": a.action,
+                        "target_model": a.target_model,
+                        "result": a.result,
+                        "created_at": a.created_at.isoformat(),
+                    }
+                    for a in AuditLog.objects.all()[:3]
+                ],
             }
         )

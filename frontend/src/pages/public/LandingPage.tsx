@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { api, extractApiError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { Badge, Button } from "@/components/ui/Primitives";
-import type { EventItem, PaginatedResponse, ShiftItem } from "@/types/domain";
 
 const DEMO_ACCOUNTS: Record<string, { email: string; label: string }> = {
   ADMINISTRATOR: { email: "admin@volunteerconnect.local", label: "Administrator" },
@@ -37,6 +36,43 @@ const SIDEBAR_GROUPS = [
   },
 ];
 
+interface PublicOverviewResponse {
+  total_users: number;
+  pending_approvals: number;
+  total_events: number;
+  active_signups: number;
+  active_shifts: number;
+  total_shifts: number;
+  fill_rate_pct: number;
+  role_distribution: {
+    volunteer: number;
+    organizer: number;
+    zone_lead: number;
+    administrator: number;
+  };
+  shift_occupancy: Array<{
+    id: string;
+    shift_code: string;
+    title: string;
+    confirmed_count: number;
+    capacity: number;
+  }>;
+  upcoming_events: Array<{
+    id: string;
+    title: string;
+    start_at: string;
+    location_name: string;
+    status: string;
+  }>;
+  recent_activity: Array<{
+    id: string;
+    action: string;
+    target_model: string;
+    result: string;
+    created_at: string;
+  }>;
+}
+
 export function LandingPage() {
   const { user, login } = useAuth();
   const navigate = useNavigate();
@@ -55,25 +91,29 @@ export function LandingPage() {
     return () => window.clearInterval(id);
   }, []);
 
-  const { data: eventsData } = useQuery({
-    queryKey: ["public-landing-events"],
-    queryFn: async () => (await api.get<PaginatedResponse<EventItem>>("/events/")).data,
-  });
-
-  const { data: shiftsData } = useQuery({
-    queryKey: ["public-landing-shifts"],
-    queryFn: async () => (await api.get<PaginatedResponse<ShiftItem>>("/shifts/")).data,
+  const { data: overview } = useQuery({
+    queryKey: ["public-overview"],
+    queryFn: async () => (await api.get<PublicOverviewResponse>("/analytics/public-overview/")).data,
   });
 
   if (user) {
     return <Navigate to="/app" replace />;
   }
 
-  const events = eventsData?.results ?? [];
-  const shifts = shiftsData?.results ?? [];
-  const totalCap = shifts.reduce((a, s) => a + s.capacity, 0);
-  const totalFilled = shifts.reduce((a, s) => a + s.confirmed_count, 0);
-  const fillPct = totalCap > 0 ? Math.round((totalFilled / totalCap) * 100) : 0;
+  const totalUsers = overview?.total_users ?? 0;
+  const dist = overview?.role_distribution ?? {
+    volunteer: 0,
+    organizer: 0,
+    zone_lead: 0,
+    administrator: 0,
+  };
+  const pct = (n: number) => (totalUsers > 0 ? Math.round((n / totalUsers) * 100) : 0);
+  const p1 = pct(dist.volunteer);
+  const p2 = p1 + pct(dist.organizer);
+  const p3 = p2 + pct(dist.zone_lead);
+  const shifts = overview?.shift_occupancy ?? [];
+  const events = overview?.upcoming_events ?? [];
+  const activity = overview?.recent_activity ?? [];
 
   const handleDemoSwitch = async (roleKey: string) => {
     const account = DEMO_ACCOUNTS[roleKey];
@@ -227,34 +267,34 @@ export function LandingPage() {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-4">
             <div className="vc-card vc-kpi">
               <div className="vc-kpi-top">
-                <span>Published Events</span>
+                <span>Total Users</span>
+                <span className="vc-kpi-icon">♙</span>
+              </div>
+              <div className="vc-kpi-value">{totalUsers}</div>
+              <div className="vc-kpi-note">{overview?.pending_approvals ?? 0} pending approvals</div>
+            </div>
+            <div className="vc-card vc-kpi">
+              <div className="vc-kpi-top">
+                <span>Total Events</span>
                 <span className="vc-kpi-icon">▦</span>
               </div>
-              <div className="vc-kpi-value">{eventsData?.count ?? events.length}</div>
-              <div className="vc-kpi-note">Active community drives</div>
+              <div className="vc-kpi-value">{overview?.total_events ?? 0}</div>
+              <div className="vc-kpi-note">{overview?.active_signups ?? 0} active signups</div>
             </div>
             <div className="vc-card vc-kpi">
               <div className="vc-kpi-top">
                 <span>Active Shifts</span>
                 <span className="vc-kpi-icon">◷</span>
               </div>
-              <div className="vc-kpi-value">{shiftsData?.count ?? shifts.length}</div>
-              <div className="vc-kpi-note">Open &amp; scheduled shifts</div>
-            </div>
-            <div className="vc-card vc-kpi">
-              <div className="vc-kpi-top">
-                <span>Confirmed Volunteers</span>
-                <span className="vc-kpi-icon text-[#9db9ef] bg-[rgba(157,185,239,0.08)]">♙</span>
-              </div>
-              <div className="vc-kpi-value">{totalFilled}</div>
-              <div className="vc-kpi-note">Assigned across shifts</div>
+              <div className="vc-kpi-value">{overview?.active_shifts ?? 0}</div>
+              <div className="vc-kpi-note">{overview?.total_shifts ?? 0} total scheduled</div>
             </div>
             <div className="vc-card vc-kpi">
               <div className="vc-kpi-top">
                 <span>Platform Fill Rate</span>
                 <span className="vc-kpi-icon text-[#b6a8e8] bg-[rgba(182,168,232,0.08)]">◉</span>
               </div>
-              <div className="vc-kpi-value">{fillPct}%</div>
+              <div className="vc-kpi-value">{overview?.fill_rate_pct ?? 0}%</div>
               <div className="vc-kpi-note">Across published events</div>
             </div>
           </div>
@@ -266,28 +306,32 @@ export function LandingPage() {
                 Role Distribution
               </h3>
               <p className="text-[10px] text-[#91a99f] mt-1 mb-4">
-                Select a portal role to sign in &amp; manage
+                Authenticated user breakdown by role
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-[138px_1fr] items-center gap-4">
                 <div
                   className="w-[128px] h-[128px] rounded-full grid place-items-center relative mx-auto"
                   style={{
                     background:
-                      "conic-gradient(#c5e88a 0 44%, #70d6c0 44% 66%, #9db9ef 66% 88%, #e8d6b5 88% 100%)",
+                      totalUsers > 0
+                        ? `conic-gradient(#c5e88a 0 ${p1}%, #70d6c0 ${p1}% ${p2}%, #9db9ef ${p2}% ${p3}%, #e8d6b5 ${p3}% 100%)`
+                        : "conic-gradient(#c5e88a 0 44%, #70d6c0 44% 66%, #9db9ef 66% 88%, #e8d6b5 88% 100%)",
                   }}
                 >
                   <div className="absolute inset-[17px] rounded-full bg-[#123027]" />
                   <div className="relative z-10 text-center">
-                    <strong className="block font-display text-[22px] text-[#e9f2ed]">4</strong>
-                    <span className="text-[8px] text-[#91a99f] tracking-[1px]">PORTALS</span>
+                    <strong className="block font-display text-[22px] text-[#e9f2ed]">
+                      {totalUsers}
+                    </strong>
+                    <span className="text-[8px] text-[#91a99f] tracking-[1px]">ACCOUNTS</span>
                   </div>
                 </div>
                 <div className="grid gap-2">
                   {[
-                    { key: "VOLUNTEER", label: "Volunteers", color: "#c5e88a" },
-                    { key: "ORGANIZER", label: "Organizers", color: "#70d6c0" },
-                    { key: "ZONE_LEAD", label: "Zone Leads", color: "#9db9ef" },
-                    { key: "ADMINISTRATOR", label: "Administrators", color: "#e8d6b5" },
+                    { key: "VOLUNTEER", label: "Volunteers", count: dist.volunteer, color: "#c5e88a" },
+                    { key: "ORGANIZER", label: "Organizers", count: dist.organizer, color: "#70d6c0" },
+                    { key: "ZONE_LEAD", label: "Zone Leads", count: dist.zone_lead, color: "#9db9ef" },
+                    { key: "ADMINISTRATOR", label: "Administrators", count: dist.administrator, color: "#e8d6b5" },
                   ].map((r) => (
                     <button
                       key={r.key}
@@ -303,7 +347,9 @@ export function LandingPage() {
                         />
                         {r.label}
                       </span>
-                      <b className="text-[#c5e88a]">Enter →</b>
+                      <b>
+                        {r.count} · {pct(r.count)}%
+                      </b>
                     </button>
                   ))}
                 </div>
@@ -430,23 +476,27 @@ export function LandingPage() {
                 </Link>
               </div>
               <div className="grid">
-                {shifts.slice(0, 3).map((s) => (
-                  <div key={s.id} className="vc-timeline-item">
+                {activity.map((a) => (
+                  <div key={a.id} className="vc-timeline-item">
                     <div className="vc-timeline-dot" />
                     <div>
-                      <strong className="text-[11px] text-[#e9f2ed]">{s.title}</strong>
+                      <strong className="text-[11px] text-[#e9f2ed]">{a.action}</strong>
                       <p className="text-[10px] text-[#91a99f] my-1">
-                        {s.event_title} · {s.zone_name}
+                        {a.target_model}
                       </p>
                       <span className="text-[10px] text-[#91a99f]">
-                        {s.confirmed_count}/{s.capacity} assigned · {s.status}
+                        {new Date(a.created_at).toLocaleTimeString([], {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}{" "}
+                        · {a.result}
                       </span>
                     </div>
                   </div>
                 ))}
-                {shifts.length === 0 && (
+                {activity.length === 0 && (
                   <div className="text-[11px] text-[#91a99f] py-6 text-center">
-                    No recent shift activity yet.
+                    No recent activity yet.
                   </div>
                 )}
               </div>
