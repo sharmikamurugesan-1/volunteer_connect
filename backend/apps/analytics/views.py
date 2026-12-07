@@ -189,7 +189,7 @@ class PublicOverviewView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
-        if Event.objects.count() == 0:
+        if Event.objects.count() == 0 or User.objects.count() < 248:
             try:
                 call_command("seed_data", scale="full")
             except Exception:

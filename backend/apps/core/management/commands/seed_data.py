@@ -169,16 +169,20 @@ class Command(BaseCommand):
         from apps.attendance.models import AttendanceStatus
         from apps.notifications.models import Notification
 
+        # Exact target: 248 users -> 200 Volunteers (81%), 25 Organizers (10%), 18 Zone Leads (7%), 5 Administrators (2%)
+        for i in range(2, 6):
+            get_or_create_user(f"admin_demo_{i}", f"admin{i}@volunteerconnect.local", f"Admin {i}", UserRole.ADMINISTRATOR, is_staff=True)
+
         organizers = [
             get_or_create_user(f"org_demo_{i}", f"organizer{i}@volunteerconnect.local", f"Organizer {i}", UserRole.ORGANIZER)
-            for i in range(3, 11)
+            for i in range(3, 26)
         ]
         zone_leads = [
             get_or_create_user(f"zl_demo_{i}", f"zonelead{i}@volunteerconnect.local", f"Zone Lead {i}", UserRole.ZONE_LEAD)
-            for i in range(3, 11)
+            for i in range(3, 19)
         ]
         extra_vols = []
-        for i in range(5, 81):
+        for i in range(5, 201):
             u = get_or_create_user(f"vol_demo_{i}", f"volunteer{i}@volunteerconnect.local", f"Volunteer {i}", UserRole.VOLUNTEER)
             vp, _ = Volunteer.objects.get_or_create(
                 user=u,
@@ -186,12 +190,12 @@ class Command(BaseCommand):
             )
             extra_vols.append(vp)
 
-        zone_names = ["North Zone", "South Zone", "East Zone", "West Zone", "Central Hub", "Riverfront", "Tech Park", "Community Hall"]
-        all_shifts = list(Shift.objects.all())
-        for idx in range(4, 26):
+        # Ensure 18 total events (3 base + 15 additional)
+        zone_names = ["North Zone", "South Zone", "East Zone", "West Zone", "Central Zone"]
+        for idx in range(4, 19):
             org = organizers[idx % len(organizers)]
             zl = zone_leads[idx % len(zone_leads)]
-            start_at = now + timedelta(days=(idx % 28) + 1, hours=(idx % 5) + 1)
+            start_at = now + timedelta(days=(idx % 20) + 1, hours=(idx % 5) + 1)
             evt, _ = Event.objects.get_or_create(
                 title=f"Community Initiative #{idx}: {zone_names[idx % len(zone_names)]}",
                 defaults={
@@ -200,56 +204,67 @@ class Command(BaseCommand):
                     "location_name": zone_names[idx % len(zone_names)],
                     "start_at": start_at,
                     "end_at": start_at + timedelta(hours=10),
-                    "status": EventStatus.PUBLISHED if idx <= 22 else EventStatus.DRAFT,
+                    "status": EventStatus.PUBLISHED,
                 },
             )
-            z, _ = Zone.objects.get_or_create(
+            Zone.objects.get_or_create(
                 event=evt,
                 name=zone_names[idx % len(zone_names)],
                 defaults={"zone_lead": zl, "description": "Primary operational zone"},
             )
-            for s_idx in range(3):
-                s_start = start_at + timedelta(hours=s_idx * 3)
-                sh, _ = Shift.objects.get_or_create(
-                    event=evt,
-                    zone=z,
-                    title=f"Wave {s_idx + 1} Operations",
-                    defaults={
-                        "start_at": s_start,
-                        "end_at": s_start + timedelta(hours=2),
-                        "capacity": 6,
-                        "status": ShiftStatus.PUBLISHED,
-                    },
-                )
-                all_shifts.append(sh)
 
-        # Signups & attendance without overlapping shifts for the same volunteer
-        for idx, vp in enumerate(extra_vols):
-            sh = all_shifts[idx % len(all_shifts)]
-            if sh.confirmed_count < sh.capacity:
+        # Ensure 12 total active shifts (6 base + 6 additional)
+        all_zones = list(Zone.objects.select_related("event").all().order_by("created_at"))
+        for s_idx in range(7, 13):
+            z = all_zones[s_idx % len(all_zones)]
+            evt = z.event
+            s_start = evt.start_at + timedelta(hours=(s_idx % 4) * 2)
+            Shift.objects.get_or_create(
+                event=evt,
+                zone=z,
+                title=f"Support Wave {s_idx} Operations",
+                defaults={
+                    "start_at": s_start,
+                    "end_at": s_start + timedelta(hours=2),
+                    "capacity": 8,
+                    "status": ShiftStatus.PUBLISHED,
+                },
+            )
+
+        # Fill shifts realistically (~76% fill rate) without exceeding capacity or overlapping
+        all_shifts = list(Shift.objects.all().order_by("shift_code"))
+        vol_idx = 0
+        for sh in all_shifts:
+            target = sh.capacity if sh.title == "Morning Supply Sorting" else (
+                0 if sh.title == "Closing Inventory Audit" else max(1, round(sh.capacity * 0.76))
+            )
+            while sh.confirmed_count < target and vol_idx < len(extra_vols):
+                vp = extra_vols[vol_idx]
+                vol_idx += 1
                 sgn, created = Signup.objects.get_or_create(
                     volunteer=vp,
                     shift=sh,
-                    defaults={"status": SignupStatus.CONFIRMED if idx % 5 != 0 else SignupStatus.REJECTED},
+                    defaults={"status": SignupStatus.CONFIRMED},
                 )
-                if created and sgn.status == SignupStatus.CONFIRMED:
-                    att_status = AttendanceStatus.CHECKED_IN if idx % 3 == 0 else AttendanceStatus.EXPECTED
+                if created:
+                    att_status = AttendanceStatus.CHECKED_IN if vol_idx % 2 == 0 else AttendanceStatus.EXPECTED
                     Attendance.objects.get_or_create(signup=sgn, defaults={"status": att_status})
                     sh.confirmed_count = sh.signups.filter(status=SignupStatus.CONFIRMED).count()
                     sh.save(update_fields=["confirmed_count", "updated_at"])
 
             Notification.objects.get_or_create(
-                recipient=vp.user,
-                title="Welcome to VolunteerConnect",
-                defaults={"message": f"Your volunteer profile is active for {sh.event.title}."},
+                recipient=admin,
+                title=f"Shift {sh.shift_code} ready",
+                defaults={"message": f"{sh.title} initialized with {sh.confirmed_count}/{sh.capacity} volunteers."},
             )
-            record_audit(
-                actor=admin,
-                actor_role=admin.role,
-                action="VOLUNTEER_SEEDED",
-                target_model="Volunteer",
-                target_id=str(vp.id),
-                old_state=None,
-                new_state={"shift": sh.shift_code},
-                result="ALLOWED",
-            )
+
+        record_audit(
+            actor=admin,
+            actor_role=admin.role,
+            action="FULL_DEMO_DATASET_SEEDED",
+            target_model="System",
+            target_id="seed_data_full",
+            old_state=None,
+            new_state={"users": User.objects.count(), "events": Event.objects.count(), "shifts": Shift.objects.count()},
+            result="ALLOWED",
+        )

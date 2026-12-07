@@ -165,6 +165,8 @@ body {
   padding: 11px 9px;
   overflow-y: auto;
   flex: 1;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(139, 205, 183, 0.2) transparent;
 }
 
 .vc-nav-group {
