@@ -19,14 +19,27 @@ def api_root(request):
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def health_check(request):
-    """Health-check endpoint verifying API & database connectivity."""
+    """Health-check endpoint verifying API, database connectivity, and schema readiness."""
     db_status = "ok"
+    counts = {}
     try:
         with connection.cursor() as cursor:
             cursor.execute("SELECT 1")
             cursor.fetchone()
+        from apps.core.bootstrap import ensure_database_ready
+
+        ensure_database_ready()
+        from apps.accounts.models import User
+        from apps.events.models import Event
+        from apps.scheduling.models import Shift
+
+        counts = {
+            "users": User.objects.count(),
+            "events": Event.objects.count(),
+            "shifts": Shift.objects.count(),
+        }
     except Exception as exc:
-        db_status = f"error: {exc.__class__.__name__}"
+        db_status = f"error: {exc.__class__.__name__}: {exc}"
 
     status_code = 200 if db_status == "ok" else 503
     return Response(
@@ -34,6 +47,7 @@ def health_check(request):
             "status": "ok" if db_status == "ok" else "degraded",
             "database": db_status,
             "engine": connection.vendor,
+            "counts": counts,
             "timestamp": timezone.now().isoformat(),
         },
         status=status_code,

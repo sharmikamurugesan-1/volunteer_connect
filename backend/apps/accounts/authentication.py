@@ -1,7 +1,7 @@
 import os
-from django.core.management import call_command
 from rest_framework.authentication import BaseAuthentication
 
+from apps.core.bootstrap import ensure_database_ready
 from .models import ApprovalStatus, User, UserRole
 
 ROLE_DEMO_EMAILS = {
@@ -27,15 +27,10 @@ class DemoRoleAuthentication(BaseAuthentication):
         if role not in ROLE_DEMO_EMAILS:
             return None
 
+        ensure_database_ready()
+
         email = ROLE_DEMO_EMAILS[role]
         user = User.objects.filter(email=email).first()
-        if user is None:
-            try:
-                call_command("seed_data", scale="full")
-                user = User.objects.filter(email=email).first()
-            except Exception:
-                user = None
-
         if user is None:
             user = User.objects.filter(role=role, is_active=True, approval_status=ApprovalStatus.APPROVED).first()
 
