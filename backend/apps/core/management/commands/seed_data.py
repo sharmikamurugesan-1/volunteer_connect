@@ -18,8 +18,17 @@ from apps.zones.models import Zone
 class Command(BaseCommand):
     help = "Seed reproducible synthetic development data for VolunteerConnect - Live Shift Planner."
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--scale",
+            choices=["base", "full"],
+            default="base",
+            help="Use 'full' to seed 100 users, 25 events, 75 shifts, and rich signups/attendance/logs.",
+        )
+
     @transaction.atomic
     def handle(self, *args, **options):
+        scale = options.get("scale", "base")
         dev_password = os.environ.get("SEED_USER_PASSWORD", "DevPass!2026")
 
         def get_or_create_user(username, email, full_name, role, approval_status=ApprovalStatus.APPROVED, is_staff=False):
@@ -148,7 +157,99 @@ class Command(BaseCommand):
             target_id="seed_data",
             old_state=None,
             new_state={"events": 3, "zones": 4, "shifts": 6},
-            result="SUCCESS",
+            result="ALLOWED",
         )
 
-        self.stdout.write(self.style.SUCCESS("Seeded VolunteerConnect synthetic data successfully."))
+        if scale == "full":
+            self._seed_full_scale(get_or_create_user, admin, now)
+
+        self.stdout.write(self.style.SUCCESS(f"Seeded VolunteerConnect ({scale}) synthetic data successfully."))
+
+    def _seed_full_scale(self, get_or_create_user, admin, now):
+        from apps.attendance.models import AttendanceStatus
+        from apps.notifications.models import Notification
+
+        organizers = [
+            get_or_create_user(f"org_demo_{i}", f"organizer{i}@volunteerconnect.local", f"Organizer {i}", UserRole.ORGANIZER)
+            for i in range(3, 11)
+        ]
+        zone_leads = [
+            get_or_create_user(f"zl_demo_{i}", f"zonelead{i}@volunteerconnect.local", f"Zone Lead {i}", UserRole.ZONE_LEAD)
+            for i in range(3, 11)
+        ]
+        extra_vols = []
+        for i in range(5, 81):
+            u = get_or_create_user(f"vol_demo_{i}", f"volunteer{i}@volunteerconnect.local", f"Volunteer {i}", UserRole.VOLUNTEER)
+            vp, _ = Volunteer.objects.get_or_create(
+                user=u,
+                defaults={"skills_summary": "Event Support, Logistics", "availability_notes": "Weekends"},
+            )
+            extra_vols.append(vp)
+
+        zone_names = ["North Zone", "South Zone", "East Zone", "West Zone", "Central Hub", "Riverfront", "Tech Park", "Community Hall"]
+        all_shifts = list(Shift.objects.all())
+        for idx in range(4, 26):
+            org = organizers[idx % len(organizers)]
+            zl = zone_leads[idx % len(zone_leads)]
+            start_at = now + timedelta(days=(idx % 28) + 1, hours=(idx % 5) + 1)
+            evt, _ = Event.objects.get_or_create(
+                title=f"Community Initiative #{idx}: {zone_names[idx % len(zone_names)]}",
+                defaults={
+                    "organizer": org,
+                    "description": f"Scheduled regional volunteer drive #{idx} with multi-shift coordination.",
+                    "location_name": zone_names[idx % len(zone_names)],
+                    "start_at": start_at,
+                    "end_at": start_at + timedelta(hours=10),
+                    "status": EventStatus.PUBLISHED if idx <= 22 else EventStatus.DRAFT,
+                },
+            )
+            z, _ = Zone.objects.get_or_create(
+                event=evt,
+                name=zone_names[idx % len(zone_names)],
+                defaults={"zone_lead": zl, "description": "Primary operational zone"},
+            )
+            for s_idx in range(3):
+                s_start = start_at + timedelta(hours=s_idx * 3)
+                sh, _ = Shift.objects.get_or_create(
+                    event=evt,
+                    zone=z,
+                    title=f"Wave {s_idx + 1} Operations",
+                    defaults={
+                        "start_at": s_start,
+                        "end_at": s_start + timedelta(hours=2),
+                        "capacity": 6,
+                        "status": ShiftStatus.PUBLISHED,
+                    },
+                )
+                all_shifts.append(sh)
+
+        # Signups & attendance without overlapping shifts for the same volunteer
+        for idx, vp in enumerate(extra_vols):
+            sh = all_shifts[idx % len(all_shifts)]
+            if sh.confirmed_count < sh.capacity:
+                sgn, created = Signup.objects.get_or_create(
+                    volunteer=vp,
+                    shift=sh,
+                    defaults={"status": SignupStatus.CONFIRMED if idx % 5 != 0 else SignupStatus.REJECTED},
+                )
+                if created and sgn.status == SignupStatus.CONFIRMED:
+                    att_status = AttendanceStatus.CHECKED_IN if idx % 3 == 0 else AttendanceStatus.EXPECTED
+                    Attendance.objects.get_or_create(signup=sgn, defaults={"status": att_status})
+                    sh.confirmed_count = sh.signups.filter(status=SignupStatus.CONFIRMED).count()
+                    sh.save(update_fields=["confirmed_count", "updated_at"])
+
+            Notification.objects.get_or_create(
+                recipient=vp.user,
+                title="Welcome to VolunteerConnect",
+                defaults={"message": f"Your volunteer profile is active for {sh.event.title}."},
+            )
+            record_audit(
+                actor=admin,
+                actor_role=admin.role,
+                action="VOLUNTEER_SEEDED",
+                target_model="Volunteer",
+                target_id=str(vp.id),
+                old_state=None,
+                new_state={"shift": sh.shift_code},
+                result="ALLOWED",
+            )

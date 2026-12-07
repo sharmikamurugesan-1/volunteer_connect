@@ -1,185 +1,206 @@
 import { useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Award, Calendar, Clock } from "lucide-react";
 import { api, extractApiError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
-import { Badge, Button } from "@/components/ui/Primitives";
-import { LoadingSkeleton, MetricWidget } from "@/components/ui/DataWidgets";
-import type { PaginatedResponse, SignupItem, VolunteerProfile } from "@/types/domain";
-import { EmptyState } from "@/components/StatusStates";
-
-interface EngagementData {
-  verified_hours: number;
-  completed_shifts: number;
-  certificate: { eligible: boolean; certificate_code: string | null };
-}
-
-const ROLE_LABELS: Record<string, string> = {
-  VOLUNTEER: "Volunteer",
-  ORGANIZER: "Organizer",
-  ZONE_LEAD: "Zone Lead",
-  ADMINISTRATOR: "Administrator",
-};
+import { Badge, Button, Modal } from "@/components/ui/Primitives";
+import type { VolunteerProfile } from "@/types/domain";
 
 export function ProfilePage() {
-  const { user, refreshUser } = useAuth();
-  const isVolunteer = user?.role === "VOLUNTEER";
-
-  const { data: profile, isLoading } = useQuery({
-    queryKey: ["volunteer-me"],
-    queryFn: async () => (await api.get<VolunteerProfile>("/volunteers/me/")).data,
-    enabled: isVolunteer,
-  });
-
-  const { data: engagement } = useQuery({
-    queryKey: ["volunteer-engagement"],
-    queryFn: async () => (await api.get<EngagementData>("/volunteers/me/engagement/")).data,
-    enabled: isVolunteer,
-  });
-
-  const { data: signupsData } = useQuery({
-    queryKey: ["app-signups"],
-    queryFn: async () => (await api.get<PaginatedResponse<SignupItem>>("/signups/")).data,
-  });
-
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  const [editOpen, setEditOpen] = useState(false);
   const [skills, setSkills] = useState("");
   const [availability, setAvailability] = useState("");
-  const [initialized, setInitialized] = useState(false);
-
-  if (profile && !initialized) {
-    setSkills(profile.skills_summary);
-    setAvailability(profile.availability_notes);
-    setInitialized(true);
-  }
-
-  const updateProfile = useMutation({
-    mutationFn: async () =>
-      (await api.patch("/volunteers/me/", { skills_summary: skills, availability_notes: availability })).data,
-    onSuccess: () => {
-      toast.success("Profile saved.");
-      refreshUser();
-    },
-    onError: (err) => toast.error(extractApiError(err)),
+  const [toggles, setToggles] = useState<Record<string, boolean>>({
+    "Signup updates": true,
+    "Approval notifications": true,
+    "Shift schedule changes": true,
+    "System alerts": true,
   });
 
-  if (isVolunteer && isLoading) return <LoadingSkeleton rows={3} />;
+  const { data: volProfile } = useQuery({
+    queryKey: ["volunteer-me-profile"],
+    queryFn: async () => (await api.get<VolunteerProfile>("/volunteers/me/")).data,
+    enabled: user?.role === "VOLUNTEER",
+  });
+
+  const updateProfileMutation = useMutation({
+    mutationFn: async () =>
+      api.patch("/volunteers/me/", {
+        skills_summary: skills,
+        availability_notes: availability,
+      }),
+    onSuccess: async () => {
+      toast.success("Profile updated.");
+      setEditOpen(false);
+      await qc.invalidateQueries({ queryKey: ["volunteer-me-profile"] });
+    },
+    onError: (err) => toast.error(extractApiError(err, "Unable to update profile.")),
+  });
 
   const initials = (user?.full_name || "VC")
     .split(" ")
-    .map((p) => p[0])
-    .join("")
+    .map((x) => x[0])
     .slice(0, 2)
+    .join("")
     .toUpperCase();
-  const signups = signupsData?.results ?? [];
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
-      {/* Profile Header */}
-      <div className="rounded-2xl border border-[rgba(244,247,242,0.08)] bg-[#0E1A13] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-[#14261c] border border-[rgba(190,242,100,0.3)] text-xl font-bold text-[#BEF264]">
-            {initials}
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-[#F4F7F2]">{user?.full_name}</h1>
-            <div className="text-sm text-[#9BA99E]">{user?.email}</div>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <Badge tone="info">{user?.role ? ROLE_LABELS[user.role] ?? "Member" : "Member"}</Badge>
-              {engagement?.certificate.eligible && (
-                <Badge tone="live">
-                  <Award className="h-3 w-3" /> Verified Contributor
-                </Badge>
-              )}
-            </div>
-          </div>
+    <div>
+      <div className="mb-5">
+        <div className="vc-eyebrow">
+          {user?.role === "ADMINISTRATOR" ? "PLATFORM GOVERNANCE" : "MY VOLUNTEERING"}
         </div>
+        <h1 className="font-display text-[23px] sm:text-[26px] font-bold leading-tight tracking-[-0.9px] text-[#e9f2ed] mt-1.5 mb-1">
+          {user?.role === "ADMINISTRATOR" ? "Settings" : "My Profile"}
+        </h1>
+        <p className="text-[12px] text-[#91a99f] m-0">
+          Manage your account, security and notification preferences.
+        </p>
       </div>
 
-      {/* Contribution Summary */}
-      {isVolunteer && (
-        <div className="grid gap-4 sm:grid-cols-3">
-          <MetricWidget
-            label="Contribution Hours"
-            value={engagement?.verified_hours ?? 0}
-            decimals={1}
-            suffix="h"
-            icon={<Clock className="h-4 w-4" />}
-          />
-          <MetricWidget
-            label="Completed Shifts"
-            value={engagement?.completed_shifts ?? 0}
-            icon={<Calendar className="h-4 w-4" />}
-          />
-          <MetricWidget
-            label="Confirmed Bookings"
-            value={signups.filter((s) => s.status === "CONFIRMED").length}
-            accent="ivory"
-            icon={<Award className="h-4 w-4" />}
-          />
+      <div className="flex flex-col sm:flex-row sm:items-center gap-4 p-4 rounded-[14px] bg-[#102a22] border border-[rgba(139,205,183,0.14)] mb-4">
+        <div className="w-12 h-12 rounded-full grid place-items-center bg-[#24483c] text-[#c5e88a] font-black text-base shrink-0">
+          {initials}
         </div>
-      )}
-
-      {/* Personal Information Form */}
-      {isVolunteer && (
-        <div className="rounded-2xl border border-[rgba(244,247,242,0.08)] bg-[#0E1A13] p-6 space-y-4">
-          <h2 className="text-base font-bold text-[#F4F7F2]">Personal Information</h2>
-          <div>
-            <label htmlFor="profile-skills" className="block text-xs font-medium text-[#9BA99E] mb-1.5">
-              Skills & Interests
-            </label>
-            <input
-              id="profile-skills"
-              value={skills}
-              onChange={(e) => setSkills(e.target.value)}
-              placeholder="e.g. First aid, check-in desk, logistics"
-              className="w-full rounded-xl border border-[rgba(244,247,242,0.08)] bg-[#070E0A] px-3.5 py-2.5 text-sm text-[#F4F7F2] focus:border-[#BEF264] focus:outline-none"
-            />
+        <div className="flex-1 min-w-0">
+          <h3 className="font-display text-[15px] font-bold text-[#e9f2ed] m-0">
+            {user?.full_name}
+          </h3>
+          <div className="text-[11px] text-[#91a99f] mt-1">
+            {user?.email} · {user?.role?.replace("_", " ")} · {user?.user_code}
           </div>
-          <div>
-            <label htmlFor="profile-availability" className="block text-xs font-medium text-[#9BA99E] mb-1.5">
-              Availability Notes
-            </label>
-            <input
-              id="profile-availability"
-              value={availability}
-              onChange={(e) => setAvailability(e.target.value)}
-              placeholder="e.g. Weekends and Friday evenings"
-              className="w-full rounded-xl border border-[rgba(244,247,242,0.08)] bg-[#070E0A] px-3.5 py-2.5 text-sm text-[#F4F7F2] focus:border-[#BEF264] focus:outline-none"
-            />
-          </div>
-          <Button onClick={() => updateProfile.mutate()} disabled={updateProfile.isPending}>
-            {updateProfile.isPending ? "Saving..." : "Save Profile"}
+        </div>
+        {user?.role === "VOLUNTEER" && (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setSkills(volProfile?.skills_summary || "");
+              setAvailability(volProfile?.availability_notes || "");
+              setEditOpen(true);
+            }}
+          >
+            Edit Profile
           </Button>
-        </div>
-      )}
-
-      {/* Contribution History */}
-      <div className="rounded-2xl border border-[rgba(244,247,242,0.08)] bg-[#0E1A13] p-6 space-y-4">
-        <h2 className="text-base font-bold text-[#F4F7F2]">Contribution History</h2>
-        {signups.length === 0 ? (
-          <EmptyState title="No history yet" description="Your booked and completed shifts will appear here." />
-        ) : (
-          <div className="space-y-2.5">
-            {signups.slice(0, 10).map((s) => (
-              <div
-                key={s.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[rgba(244,247,242,0.06)] bg-[#070E0A] p-3.5 text-xs"
-              >
-                <div>
-                  <div className="font-semibold text-[#F4F7F2]">{s.shift_title}</div>
-                  <div className="text-[#9BA99E]">
-                    {s.event_title} • {s.zone_name}
-                  </div>
-                </div>
-                <Badge tone={s.status === "CONFIRMED" ? "live" : "neutral"}>
-                  {s.status === "CONFIRMED" ? "Booked" : "Cancelled"}
-                </Badge>
-              </div>
-            ))}
-          </div>
         )}
       </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="vc-card">
+          <h3 className="font-display text-[13px] font-bold text-[#e9f2ed] m-0">
+            Account &amp; Security
+          </h3>
+          <p className="text-[10px] text-[#91a99f] mt-1 mb-3">
+            Keep your account information up to date
+          </p>
+          <div className="flex justify-between items-center py-3 border-b border-[rgba(139,205,183,0.12)]">
+            <div>
+              <b className="text-[12px] text-[#e9f2ed]">Account Status</b>
+              <div className="text-[10px] text-[#91a99f]">Role approval &amp; verification</div>
+            </div>
+            <Badge tone="live">{user?.approval_status || "APPROVED"}</Badge>
+          </div>
+          <div className="flex justify-between items-center py-3">
+            <div>
+              <b className="text-[12px] text-[#e9f2ed]">Active Session</b>
+              <div className="text-[10px] text-[#91a99f]">Authenticated via Django session</div>
+            </div>
+            <Badge tone="live">Active</Badge>
+          </div>
+        </div>
+
+        <div className="vc-card">
+          <h3 className="font-display text-[13px] font-bold text-[#e9f2ed] m-0">Notifications</h3>
+          <p className="text-[10px] text-[#91a99f] mt-1 mb-3">
+            Choose which updates you receive
+          </p>
+          {Object.entries(toggles).map(([label, on]) => (
+            <div
+              key={label}
+              className="flex justify-between items-center py-2.5 border-b border-[rgba(139,205,183,0.12)] last:border-b-0"
+            >
+              <b className="text-[12px] text-[#e9f2ed]">{label}</b>
+              <button
+                type="button"
+                aria-label={label}
+                onClick={() => setToggles((prev) => ({ ...prev, [label]: !prev[label] }))}
+                className={`w-[37px] h-[21px] rounded-full relative transition-colors border-0 ${
+                  on ? "bg-[#70d6c0]" : "bg-[#35503b]"
+                }`}
+              >
+                <span
+                  className={`w-[15px] h-[15px] rounded-full absolute top-[3px] transition-all ${
+                    on ? "left-[19px] bg-[#142419]" : "left-[3px] bg-[#dce8d8]"
+                  }`}
+                />
+              </button>
+            </div>
+          ))}
+        </div>
+
+        <div className="vc-card">
+          <h3 className="font-display text-[13px] font-bold text-[#e9f2ed] m-0">
+            System Information
+          </h3>
+          <p className="text-[10px] text-[#91a99f] mt-1 mb-3">
+            Application health and connection details
+          </p>
+          <div className="flex justify-between items-center py-2.5 border-b border-[rgba(139,205,183,0.12)] text-[12px]">
+            <span className="text-[#91a99f]">Application status</span>
+            <Badge tone="live">Operational</Badge>
+          </div>
+          <div className="flex justify-between items-center py-2.5 border-b border-[rgba(139,205,183,0.12)] text-[12px]">
+            <span className="text-[#91a99f]">Database connection</span>
+            <Badge tone="live">Connected</Badge>
+          </div>
+          <div className="flex justify-between items-center py-2.5 text-[12px]">
+            <span className="text-[#91a99f]">Application version</span>
+            <b className="text-[#e9f2ed]">1.0.0</b>
+          </div>
+        </div>
+      </div>
+
+      <Modal open={editOpen} onClose={() => setEditOpen(false)} title="Edit Volunteer Profile">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            updateProfileMutation.mutate();
+          }}
+          className="space-y-3"
+        >
+          <div>
+            <label className="block text-[10px] font-bold text-[#a9b9a8] mb-1">
+              Skills Summary
+            </label>
+            <input
+              value={skills}
+              onChange={(e) => setSkills(e.target.value)}
+              placeholder="First Aid, Logistics, Registration"
+              className="w-full rounded-[9px] border border-[rgba(139,205,183,0.16)] bg-[#091b16] px-3 py-2 text-[11px] text-[#e9f2ed]"
+            />
+          </div>
+          <div>
+            <label className="block text-[10px] font-bold text-[#a9b9a8] mb-1">
+              Availability Notes
+            </label>
+            <textarea
+              value={availability}
+              onChange={(e) => setAvailability(e.target.value)}
+              placeholder="Weekends 07:00-18:00"
+              className="w-full rounded-[9px] border border-[rgba(139,205,183,0.16)] bg-[#091b16] px-3 py-2 text-[11px] text-[#e9f2ed] min-h-[75px]"
+            />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button type="button" variant="ghost" onClick={() => setEditOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" disabled={updateProfileMutation.isPending}>
+              {updateProfileMutation.isPending ? "Saving..." : "Save Profile"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

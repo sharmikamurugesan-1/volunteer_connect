@@ -15,18 +15,18 @@ export function Button({
   size?: ButtonSize;
 }) {
   const base =
-    "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#BEF264] disabled:opacity-50 disabled:cursor-not-allowed";
+    "inline-flex items-center justify-center gap-1.5 rounded-[9px] font-bold transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#70d6c0] disabled:opacity-50 disabled:cursor-not-allowed hover:-translate-y-[1px]";
   const variants: Record<ButtonVariant, string> = {
-    primary: "bg-[#BEF264] text-[#070E0A] hover:bg-[#a8df4c]",
-    secondary: "bg-[#14261c] text-[#F4F7F2] border border-[rgba(244,247,242,0.1)] hover:bg-[#1a3124]",
-    outline: "border border-[rgba(244,247,242,0.14)] bg-transparent text-[#F4F7F2] hover:bg-[#14261c]",
-    ghost: "bg-transparent text-[#9BA99E] hover:text-[#F4F7F2] hover:bg-[#14261c]",
-    danger: "bg-red-500/15 text-red-300 border border-red-500/30 hover:bg-red-500/25",
+    primary: "bg-gradient-to-br from-[#c5e88a] to-[#d7edaa] text-[#17291f] border border-[#c5e88a] shadow-[0_7px_18px_rgba(190,242,100,0.12)]",
+    secondary: "bg-[#183325] text-[#e8f1e5] border border-[rgba(139,205,183,0.14)] hover:border-[rgba(190,242,100,0.45)]",
+    outline: "border border-[rgba(139,205,183,0.16)] bg-transparent text-[#e8f1e5] hover:bg-[#143329] hover:border-[rgba(112,214,192,0.4)]",
+    ghost: "bg-transparent text-[#b5c9bf] border border-[rgba(139,205,183,0.12)] hover:text-[#e9f2ed] hover:bg-[#143329]",
+    danger: "bg-[rgba(233,143,145,0.08)] text-[#ffc2c2] border border-[rgba(233,143,145,0.25)] hover:bg-[rgba(233,143,145,0.16)]",
   };
   const sizes: Record<ButtonSize, string> = {
-    sm: "px-3.5 py-1.5 text-xs",
-    md: "px-4 py-2 text-sm",
-    lg: "px-6 py-3 text-sm",
+    sm: "px-3 py-1.5 text-[11px]",
+    md: "px-3.5 py-2 text-[11px]",
+    lg: "px-5 py-2.5 text-xs",
   };
   return (
     <button className={`${base} ${variants[variant]} ${sizes[size]} ${className}`} {...props}>
@@ -47,14 +47,14 @@ export function Badge({
   children: React.ReactNode;
 }) {
   const tones: Record<BadgeTone, string> = {
-    live: "bg-[#34D399]/15 text-[#34D399] border border-[#34D399]/30",
-    info: "bg-[#BEF264]/12 text-[#BEF264] border border-[#BEF264]/25",
-    warning: "bg-[#FBBF24]/15 text-[#FBBF24] border border-[#FBBF24]/30",
-    danger: "bg-red-500/15 text-red-300 border border-red-500/30",
-    neutral: "bg-[#14261c] text-[#9BA99E] border border-[rgba(244,247,242,0.08)]",
+    live: "bg-[rgba(112,214,192,0.10)] text-[#70d6c0]",
+    info: "bg-[rgba(197,232,138,0.12)] text-[#c5e88a]",
+    warning: "bg-[rgba(232,189,131,0.12)] text-[#e8bd83]",
+    danger: "bg-[rgba(233,143,145,0.12)] text-[#e98f91]",
+    neutral: "bg-[rgba(160,177,162,0.12)] text-[#b9c5b9]",
   };
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${tones[tone]} ${className}`}>
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[9px] font-extrabold tracking-wide whitespace-nowrap ${tones[tone]} ${className}`}>
       {children}
     </span>
   );

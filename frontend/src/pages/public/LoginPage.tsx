@@ -35,10 +35,10 @@ export function LoginPage() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-16">
-      <div className="rounded-2xl border border-[rgba(201,244,90,0.22)] bg-[#102719] p-8 shadow-2xl">
-        <div className="font-mono-code text-[11px] uppercase tracking-widest text-[#C9F45A]">Role-Based Entry</div>
-        <h1 className="mt-1 font-display text-3xl font-extrabold uppercase text-[#F2F0D9]">Sign in to VolunteerConnect</h1>
-        <p className="mt-1.5 text-sm text-[#C1CBB9]">Access for Volunteers, Organizers, Zone Leads & Administrators.</p>
+      <div className="vc-card p-8">
+        <div className="vc-eyebrow">Role-Based Entry</div>
+        <h1 className="mt-1 font-display text-2xl font-bold text-[#e9f2ed]">Sign in to VolunteerConnect</h1>
+        <p className="mt-1.5 text-xs text-[#91a99f]">Access for Volunteers, Organizers, Zone Leads &amp; Administrators.</p>
 
         <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4">
           <div>

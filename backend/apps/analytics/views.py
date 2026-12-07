@@ -94,12 +94,25 @@ class CommandCenterView(APIView):
         ]
 
         pending_roles = User.objects.filter(approval_status=ApprovalStatus.PENDING).count() if user.role == UserRole.ADMINISTRATOR else 0
+        total_users = User.objects.count() if user.role == UserRole.ADMINISTRATOR else 0
+        role_distribution = (
+            {
+                "volunteer": User.objects.filter(role=UserRole.VOLUNTEER).count(),
+                "organizer": User.objects.filter(role=UserRole.ORGANIZER).count(),
+                "zone_lead": User.objects.filter(role=UserRole.ZONE_LEAD).count(),
+                "administrator": User.objects.filter(role=UserRole.ADMINISTRATOR).count(),
+            }
+            if user.role == UserRole.ADMINISTRATOR
+            else None
+        )
 
         return Response(
             {
                 "attendance_counts": att_counts,
                 "active_volunteers": signups.values("volunteer_id").distinct().count(),
                 "pending_role_approvals": pending_roles,
+                "total_users": total_users,
+                "role_distribution": role_distribution,
                 "shift_occupancy": [
                     {
                         "shift_code": s.shift_code,

@@ -210,7 +210,7 @@ describe("VolunteerConnect Frontend Unit & Integration Suite", () => {
 
     expect(await screen.findByText("Dash Content")).toBeInTheDocument();
     expect(screen.getByText(/Syncing\.\.\.|Live/i)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Events" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Shifts" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Find Events|Events/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Available Shifts|Shifts/i })).toBeInTheDocument();
   });
 });

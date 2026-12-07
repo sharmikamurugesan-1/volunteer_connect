@@ -8,15 +8,13 @@ export function PublicLayout() {
   const [open, setOpen] = React.useState(false);
 
   return (
-    <div data-theme="forest-dark" className="min-h-screen flex flex-col bg-[#070E0A] text-[#F4F7F2]">
-      <header className="sticky top-0 z-40 border-b border-[rgba(244,247,242,0.08)] bg-[#070E0A]/95 backdrop-blur-xs">
+    <div data-theme="forest-dark" className="min-h-screen flex flex-col bg-[#081511] text-[#e9f2ed]">
+      <header className="sticky top-0 z-40 border-b border-[rgba(139,205,183,0.13)] bg-[#0c201a]/91 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#BEF264] text-[#070E0A]">
-              <CalendarCheck2 className="h-5 w-5" />
-            </div>
-            <span className="text-lg font-bold tracking-tight text-[#F4F7F2]">
-              VolunteerConnect
+            <div className="vc-brand-mark">▦</div>
+            <span className="font-display text-sm font-bold tracking-tight text-[#e9f2ed]">
+              VOLUNTEERCONNECT
             </span>
           </Link>
 

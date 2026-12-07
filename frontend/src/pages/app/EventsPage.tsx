@@ -2,60 +2,34 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Calendar, MapPin, Plus, Users } from "lucide-react";
 import { api, extractApiError } from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { Badge, Button, Modal } from "@/components/ui/Primitives";
-import { LoadingSkeleton, SearchFilterBar } from "@/components/ui/DataWidgets";
+import { LoadingSkeleton } from "@/components/ui/DataWidgets";
 import type { EventItem, PaginatedResponse, ShiftItem } from "@/types/domain";
-import { EmptyState } from "@/components/StatusStates";
-
-function EventPhotoBanner({ index }: { index: number }) {
-  const palettes = [
-    { bg: "#112218", hill1: "#193323", hill2: "#21442f", sun: "#BEF264" },
-    { bg: "#0f1e16", hill1: "#162d20", hill2: "#1f3d2c", sun: "#34D399" },
-    { bg: "#122319", hill1: "#1b3626", hill2: "#254934", sun: "#BEF264" },
-  ];
-  const p = palettes[index % palettes.length];
-  return (
-    <svg viewBox="0 0 480 180" className="h-full w-full" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <rect width="480" height="180" fill={p.bg} />
-      <circle cx="385" cy="48" r="28" fill={p.sun} fillOpacity="0.16" />
-      <circle cx="385" cy="48" r="12" fill={p.sun} fillOpacity="0.3" />
-      <path d="M0 130 Q110 75 230 112 T480 95 L480 180 L0 180 Z" fill={p.hill1} />
-      <path d="M0 152 Q160 110 310 140 T480 128 L480 180 L0 180 Z" fill={p.hill2} />
-    </svg>
-  );
-}
 
 export function EventsPage() {
   const { user } = useAuth();
-  const queryClient = useQueryClient();
+  const qc = useQueryClient();
   const canManage = user?.role === "ORGANIZER" || user?.role === "ADMINISTRATOR";
 
+  const [viewMode, setViewMode] = useState<"card" | "list" | "calendar">("card");
   const [search, setSearch] = useState("");
-  const [locationFilter, setLocationFilter] = useState("");
-  const [dateFilter, setDateFilter] = useState("");
-  const [availabilityFilter, setAvailabilityFilter] = useState<"ALL" | "OPEN">("ALL");
-
   const [createOpen, setCreateOpen] = useState(false);
+  const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
+
   const [title, setTitle] = useState("");
   const [locationName, setLocationName] = useState("");
   const [description, setDescription] = useState("");
   const [startAt, setStartAt] = useState("");
   const [endAt, setEndAt] = useState("");
-  const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
 
   const { data: eventsData, isLoading } = useQuery({
-    queryKey: ["app-events-list", search, locationFilter, dateFilter],
+    queryKey: ["app-events-list", search],
     queryFn: async () =>
       (
         await api.get<PaginatedResponse<EventItem>>("/events/", {
-          params: {
-            search: search || undefined,
-            location: locationFilter || undefined,
-            date_from: dateFilter ? `${dateFilter}T00:00:00Z` : undefined,
-          },
+          params: { search: search || undefined },
         })
       ).data,
   });
@@ -65,7 +39,7 @@ export function EventsPage() {
     queryFn: async () => (await api.get<PaginatedResponse<ShiftItem>>("/shifts/")).data,
   });
 
-  const createEvent = useMutation({
+  const createMutation = useMutation({
     mutationFn: async () =>
       (
         await api.post("/events/", {
@@ -83,149 +57,163 @@ export function EventsPage() {
       setTitle("");
       setLocationName("");
       setDescription("");
-      queryClient.invalidateQueries({ queryKey: ["app-events-list"] });
-      queryClient.invalidateQueries({ queryKey: ["app-events"] });
+      setStartAt("");
+      setEndAt("");
+      qc.invalidateQueries({ queryKey: ["app-events-list"] });
+      qc.invalidateQueries({ queryKey: ["app-events"] });
     },
-    onError: (err) => toast.error(extractApiError(err)),
+    onError: (err) => toast.error(extractApiError(err, "Unable to create event.")),
   });
 
-  const togglePublish = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: string }) =>
-      (await api.patch(`/events/${id}/`, { status })).data,
-    onSuccess: () => {
-      toast.success("Event status updated.");
-      setSelectedEvent(null);
-      queryClient.invalidateQueries({ queryKey: ["app-events-list"] });
-      queryClient.invalidateQueries({ queryKey: ["app-events"] });
-    },
-    onError: (err) => toast.error(extractApiError(err)),
-  });
-
-  const allEvents = eventsData?.results ?? [];
+  const events = eventsData?.results ?? [];
   const shifts = shiftsData?.results ?? [];
 
-  const openPlacesByEvent = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const sh of shifts) {
-      map.set(sh.event, (map.get(sh.event) ?? 0) + Math.max(0, sh.vacancies));
-    }
-    return map;
-  }, [shifts]);
+  const stats = useMemo(() => {
+    const published = events.filter((e) => e.status === "PUBLISHED").length;
+    const totalFilled = shifts.reduce((a, s) => a + s.confirmed_count, 0);
+    const totalCap = shifts.reduce((a, s) => a + s.capacity, 0);
+    return { published, totalFilled, totalCap };
+  }, [events, shifts]);
 
-  const locations = useMemo(() => Array.from(new Set(allEvents.map((e) => e.location_name))), [allEvents]);
-
-  const events = useMemo(() => {
-    return allEvents.filter((ev) => {
-      if (availabilityFilter === "OPEN" && (openPlacesByEvent.get(ev.id) ?? 0) === 0) return false;
-      return true;
-    });
-  }, [allEvents, availabilityFilter, openPlacesByEvent]);
+  if (isLoading) return <LoadingSkeleton rows={6} />;
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-5">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#F4F7F2]">Explore Events</h1>
-          <p className="mt-1 text-sm text-[#9BA99E]">
-            Discover upcoming community events and check available volunteer places.
+          <div className="vc-eyebrow">{canManage ? "PLATFORM GOVERNANCE" : "MY VOLUNTEERING"}</div>
+          <h1 className="font-display text-[23px] sm:text-[26px] font-bold leading-tight tracking-[-0.9px] text-[#e9f2ed] mt-1.5 mb-1">
+            {canManage ? "Event Management" : "Find Events"}
+          </h1>
+          <p className="text-[12px] text-[#91a99f] m-0">
+            Create, publish and coordinate community events.
           </p>
         </div>
-        {canManage && (
-          <Button size="sm" onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4" /> Create Event
-          </Button>
-        )}
+        <div className="flex items-center gap-2">
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search events..."
+            className="rounded-[10px] border border-[rgba(139,205,183,0.16)] bg-[#0b211a] px-3 py-2 text-[11px] text-[#e9f2ed] outline-none w-44"
+          />
+          {canManage && (
+            <Button variant="primary" onClick={() => setCreateOpen(true)}>
+              ＋ Create Event
+            </Button>
+          )}
+        </div>
       </div>
 
-      <SearchFilterBar search={search} onSearchChange={setSearch} searchPlaceholder="Search events or locations...">
-        <select
-          aria-label="Filter by location"
-          value={locationFilter}
-          onChange={(e) => setLocationFilter(e.target.value)}
-          className="rounded-xl border border-[rgba(244,247,242,0.08)] bg-[#070E0A] px-3 py-2 text-sm text-[#F4F7F2]"
-        >
-          <option value="">All Locations</option>
-          {locations.map((loc) => (
-            <option key={loc} value={loc}>
-              {loc}
-            </option>
-          ))}
-        </select>
-        <input
-          type="date"
-          aria-label="Filter by date"
-          value={dateFilter}
-          onChange={(e) => setDateFilter(e.target.value)}
-          className="rounded-xl border border-[rgba(244,247,242,0.08)] bg-[#070E0A] px-3 py-2 text-sm text-[#F4F7F2]"
-        />
-        <select
-          aria-label="Filter by available places"
-          value={availabilityFilter}
-          onChange={(e) => setAvailabilityFilter(e.target.value as "ALL" | "OPEN")}
-          className="rounded-xl border border-[rgba(244,247,242,0.08)] bg-[#070E0A] px-3 py-2 text-sm text-[#F4F7F2]"
-        >
-          <option value="ALL">All Events</option>
-          <option value="OPEN">Available Places Only</option>
-        </select>
-      </SearchFilterBar>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-4">
+        <div className="vc-card vc-kpi">
+          <div className="vc-kpi-top">
+            <span>Total Events</span>
+            <span className="vc-kpi-icon">▦</span>
+          </div>
+          <div className="vc-kpi-value">{events.length}</div>
+          <div className="vc-kpi-note">All event records</div>
+        </div>
+        <div className="vc-card vc-kpi">
+          <div className="vc-kpi-top">
+            <span>Published</span>
+            <span className="vc-kpi-icon">◉</span>
+          </div>
+          <div className="vc-kpi-value">{stats.published}</div>
+          <div className="vc-kpi-note">Visible to volunteers</div>
+        </div>
+        <div className="vc-card vc-kpi">
+          <div className="vc-kpi-top">
+            <span>Upcoming</span>
+            <span className="vc-kpi-icon">◷</span>
+          </div>
+          <div className="vc-kpi-value">
+            {events.filter((e) => new Date(e.start_at) >= new Date()).length}
+          </div>
+          <div className="vc-kpi-note">Scheduled events</div>
+        </div>
+        <div className="vc-card vc-kpi">
+          <div className="vc-kpi-top">
+            <span>Volunteer Capacity</span>
+            <span className="vc-kpi-icon">♙</span>
+          </div>
+          <div className="vc-kpi-value">
+            {stats.totalFilled}/{stats.totalCap}
+          </div>
+          <div className="vc-kpi-note">Filled across events</div>
+        </div>
+      </div>
 
-      {isLoading ? (
-        <LoadingSkeleton rows={4} />
-      ) : events.length === 0 ? (
-        <EmptyState title="No events match your filters" description="Try clearing the search or location filter." />
-      ) : (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {events.map((evt, idx) => {
-            const openPlaces = openPlacesByEvent.get(evt.id) ?? 0;
+      <div className="flex gap-1.5 mb-4">
+        {(
+          [
+            ["card", "Card View"],
+            ["list", "List View"],
+            ["calendar", "Calendar View"],
+          ] as const
+        ).map(([mode, label]) => (
+          <button
+            key={mode}
+            type="button"
+            onClick={() => setViewMode(mode)}
+            className={`px-3 py-1.5 rounded-[9px] text-[10px] border transition-colors ${
+              viewMode === mode
+                ? "bg-[#c5e88a] border-[#c5e88a] text-[#17291f] font-extrabold"
+                : "bg-[#102920] border-[rgba(139,205,183,0.13)] text-[#9fb09f]"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {viewMode === "card" && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          {events.map((e) => {
+            const evShifts = shifts.filter((s) => s.event === e.id);
+            const filled = evShifts.reduce((a, s) => a + s.confirmed_count, 0);
+            const cap = evShifts.reduce((a, s) => a + s.capacity, 0);
+            const pct = cap > 0 ? Math.round((filled / cap) * 100) : 0;
             return (
-              <div
-                key={evt.id}
-                className="group rounded-2xl border border-[rgba(244,247,242,0.08)] bg-[#0E1A13] overflow-hidden flex flex-col justify-between transition-colors hover:border-[rgba(190,242,100,0.3)]"
-              >
-                <div>
-                  <div className="relative h-40 overflow-hidden border-b border-[rgba(244,247,242,0.08)]">
-                    <EventPhotoBanner index={idx} />
-                    <div className="absolute top-3 right-3 z-10">
-                      <Badge tone={evt.status === "PUBLISHED" ? "live" : "neutral"}>
-                        {evt.status === "PUBLISHED" ? "Open" : "Draft"}
-                      </Badge>
-                    </div>
-                  </div>
-                  <div className="p-5 space-y-2.5">
-                    <h2 className="text-lg font-bold text-[#F4F7F2] group-hover:text-[#BEF264] transition-colors">
-                      {evt.title}
-                    </h2>
-                    <p className="text-xs text-[#9BA99E] line-clamp-2">
-                      {evt.description || "Community volunteer coordination event."}
-                    </p>
-                    <div className="pt-2 space-y-1.5 text-xs text-[#9BA99E]">
-                      <div className="flex items-center gap-1.5">
-                        <Calendar className="h-3.5 w-3.5 text-[#BEF264]" />
-                        {new Date(evt.start_at).toLocaleDateString(undefined, {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        })}
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <MapPin className="h-3.5 w-3.5 text-[#BEF264]" />
-                        {evt.location_name}
-                      </div>
-                      <div className="flex items-center gap-1.5 text-[#34D399] font-medium">
-                        <Users className="h-3.5 w-3.5" />
-                        {openPlaces} available places
-                      </div>
-                    </div>
-                  </div>
+              <div key={e.id} className="vc-card !p-0 overflow-hidden">
+                <div className="vc-event-cover">
+                  <span className="text-[10px] tracking-[1.5px] uppercase text-[#d5e7c9] relative">
+                    Community · Volunteer Initiative
+                  </span>
                 </div>
-
-                <div className="px-5 pb-5 pt-3 border-t border-[rgba(244,247,242,0.06)] flex items-center justify-between gap-2">
-                  <Button variant="outline" size="sm" onClick={() => setSelectedEvent(evt)}>
-                    Event Details
-                  </Button>
-                  <Link to="/app/shifts">
-                    <Button size="sm">Book a Shift</Button>
-                  </Link>
+                <div className="p-4">
+                  <div className="flex justify-between items-center gap-2 mb-2">
+                    <Badge tone={e.status === "PUBLISHED" ? "live" : "warning"}>{e.status}</Badge>
+                    <span className="text-[10px] text-[#91a99f]">
+                      {e.shift_count ?? evShifts.length} shifts
+                    </span>
+                  </div>
+                  <h3 className="font-display text-[14px] font-bold text-[#e9f2ed] mb-2.5">
+                    {e.title}
+                  </h3>
+                  <div className="text-[10px] text-[#91a99f] space-y-1.5">
+                    <div>▦ &nbsp; {new Date(e.start_at).toLocaleDateString()}</div>
+                    <div>⌖ &nbsp; {e.location_name}</div>
+                    <div>♙ &nbsp; Organizer: {e.organizer_name}</div>
+                  </div>
+                  <div className="flex justify-between items-center mt-3.5 pt-3 border-t border-[rgba(139,205,183,0.14)] text-[11px]">
+                    <span className="text-[#91a99f]">
+                      {filled}/{cap} volunteers
+                    </span>
+                    <b className="text-[#c5e88a]">{pct}%</b>
+                  </div>
+                  <div className="vc-track mt-1.5">
+                    <div className="vc-fill" style={{ width: `${pct}%` }} />
+                  </div>
+                  <div className="mt-3.5 flex items-center justify-between gap-2">
+                    <Button variant="secondary" size="sm" onClick={() => setSelectedEvent(e)}>
+                      View Details →
+                    </Button>
+                    <Link to="/app/shifts">
+                      <Button variant="ghost" size="sm">
+                        Shifts
+                      </Button>
+                    </Link>
+                  </div>
                 </div>
               </div>
             );
@@ -233,127 +221,178 @@ export function EventsPage() {
         </div>
       )}
 
-      {/* Event Details Modal */}
+      {viewMode === "list" && (
+        <div className="vc-card !p-0 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse min-w-[650px]">
+              <thead>
+                <tr>
+                  <th className="text-left text-[9px] uppercase tracking-wider text-[#88a69a] font-extrabold bg-[rgba(4,15,9,0.28)] px-4 py-3">
+                    Event
+                  </th>
+                  <th className="text-left text-[9px] uppercase tracking-wider text-[#88a69a] font-extrabold bg-[rgba(4,15,9,0.28)] px-4 py-3">
+                    Date
+                  </th>
+                  <th className="text-left text-[9px] uppercase tracking-wider text-[#88a69a] font-extrabold bg-[rgba(4,15,9,0.28)] px-4 py-3">
+                    Location
+                  </th>
+                  <th className="text-left text-[9px] uppercase tracking-wider text-[#88a69a] font-extrabold bg-[rgba(4,15,9,0.28)] px-4 py-3">
+                    Organizer
+                  </th>
+                  <th className="text-left text-[9px] uppercase tracking-wider text-[#88a69a] font-extrabold bg-[rgba(4,15,9,0.28)] px-4 py-3">
+                    Status
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {events.map((e) => (
+                  <tr key={e.id} className="border-t border-[rgba(139,205,183,0.09)]">
+                    <td className="px-4 py-3 text-[11px] font-bold text-[#e9f2ed]">{e.title}</td>
+                    <td className="px-4 py-3 text-[11px] text-[#d9e4d6]">
+                      {new Date(e.start_at).toLocaleDateString()}
+                    </td>
+                    <td className="px-4 py-3 text-[11px] text-[#91a99f]">{e.location_name}</td>
+                    <td className="px-4 py-3 text-[11px] text-[#91a99f]">{e.organizer_name}</td>
+                    <td className="px-4 py-3">
+                      <Badge tone={e.status === "PUBLISHED" ? "live" : "warning"}>{e.status}</Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {viewMode === "calendar" && (
+        <div className="vc-card">
+          <h3 className="font-display text-[13px] font-bold text-[#e9f2ed] mb-3">
+            Scheduled Event Timeline
+          </h3>
+          <div className="space-y-2.5">
+            {events.map((e) => (
+              <div
+                key={e.id}
+                className="flex items-center justify-between gap-3 rounded-xl bg-[#0c211a] border border-[rgba(139,205,183,0.12)] px-4 py-3"
+              >
+                <div>
+                  <div className="text-[12px] font-bold text-[#e9f2ed]">{e.title}</div>
+                  <div className="text-[10px] text-[#91a99f] mt-0.5">
+                    {new Date(e.start_at).toLocaleString()} · {e.location_name}
+                  </div>
+                </div>
+                <Badge tone="live">{e.status}</Badge>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Create Event">
+        <form
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            createMutation.mutate();
+          }}
+          className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+        >
+          <div className="sm:col-span-2">
+            <label className="block text-[10px] font-bold text-[#a9b9a8] mb-1">Event Name</label>
+            <input
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Community Cleanup"
+              className="w-full rounded-[9px] border border-[rgba(139,205,183,0.16)] bg-[#091b16] px-3 py-2 text-[11px] text-[#e9f2ed]"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="block text-[10px] font-bold text-[#a9b9a8] mb-1">
+              Location / Zone
+            </label>
+            <input
+              required
+              value={locationName}
+              onChange={(e) => setLocationName(e.target.value)}
+              placeholder="Civic Grounds Hall A"
+              className="w-full rounded-[9px] border border-[rgba(139,205,183,0.16)] bg-[#091b16] px-3 py-2 text-[11px] text-[#e9f2ed]"
+            />
+          </div>
+          <div>
+            <label className="block text-[10px] font-bold text-[#a9b9a8] mb-1">Start</label>
+            <input
+              type="datetime-local"
+              required
+              value={startAt}
+              onChange={(e) => setStartAt(e.target.value)}
+              className="w-full rounded-[9px] border border-[rgba(139,205,183,0.16)] bg-[#091b16] px-3 py-2 text-[11px] text-[#e9f2ed]"
+            />
+          </div>
+          <div>
+            <label className="block text-[10px] font-bold text-[#a9b9a8] mb-1">End</label>
+            <input
+              type="datetime-local"
+              required
+              value={endAt}
+              onChange={(e) => setEndAt(e.target.value)}
+              className="w-full rounded-[9px] border border-[rgba(139,205,183,0.16)] bg-[#091b16] px-3 py-2 text-[11px] text-[#e9f2ed]"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="block text-[10px] font-bold text-[#a9b9a8] mb-1">Description</label>
+            <textarea
+              required
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Describe the event"
+              className="w-full rounded-[9px] border border-[rgba(139,205,183,0.16)] bg-[#091b16] px-3 py-2 text-[11px] text-[#e9f2ed] min-h-[80px]"
+            />
+          </div>
+          <div className="sm:col-span-2 flex justify-end gap-2 mt-2">
+            <Button type="button" variant="ghost" onClick={() => setCreateOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" disabled={createMutation.isPending}>
+              {createMutation.isPending ? "Saving..." : "Save Event"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
       <Modal
         open={!!selectedEvent}
         onClose={() => setSelectedEvent(null)}
-        title={selectedEvent?.title ?? "Event Details"}
+        title={selectedEvent?.title || "Event Details"}
       >
         {selectedEvent && (
-          <div className="space-y-4 text-sm">
-            <p className="text-[#9BA99E]">{selectedEvent.description || "No additional description provided."}</p>
-            <div className="grid grid-cols-2 gap-3 rounded-xl bg-[#070E0A] p-4 border border-[rgba(244,247,242,0.08)] text-xs">
+          <div className="space-y-3 text-[12px] text-[#d9e4d6]">
+            <div className="flex items-center gap-2">
+              <Badge tone="live">{selectedEvent.status}</Badge>
+              <span className="text-[#91a99f]">{selectedEvent.event_code}</span>
+            </div>
+            <p className="text-[#91a99f]">{selectedEvent.description}</p>
+            <div className="space-y-1 text-[11px]">
               <div>
-                <span className="text-[#9BA99E]">Location</span>
-                <div className="mt-0.5 font-semibold text-[#F4F7F2]">{selectedEvent.location_name}</div>
+                <b>Location:</b> {selectedEvent.location_name}
               </div>
               <div>
-                <span className="text-[#9BA99E]">Available Places</span>
-                <div className="mt-0.5 font-semibold text-[#34D399]">
-                  {openPlacesByEvent.get(selectedEvent.id) ?? 0} places
-                </div>
+                <b>Organizer:</b> {selectedEvent.organizer_name}
               </div>
               <div>
-                <span className="text-[#9BA99E]">Starts</span>
-                <div className="mt-0.5 font-semibold text-[#F4F7F2]">
-                  {new Date(selectedEvent.start_at).toLocaleString()}
-                </div>
-              </div>
-              <div>
-                <span className="text-[#9BA99E]">Ends</span>
-                <div className="mt-0.5 font-semibold text-[#F4F7F2]">
-                  {new Date(selectedEvent.end_at).toLocaleString()}
-                </div>
+                <b>Schedule:</b> {new Date(selectedEvent.start_at).toLocaleString()} –{" "}
+                {new Date(selectedEvent.end_at).toLocaleString()}
               </div>
             </div>
-            <div className="flex flex-wrap justify-end gap-2 pt-2">
-              {canManage && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={togglePublish.isPending}
-                  onClick={() =>
-                    togglePublish.mutate({
-                      id: selectedEvent.id,
-                      status: selectedEvent.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED",
-                    })
-                  }
-                >
-                  {selectedEvent.status === "PUBLISHED" ? "Move to Draft" : "Publish Event"}
-                </Button>
-              )}
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="ghost" onClick={() => setSelectedEvent(null)}>
+                Close
+              </Button>
               <Link to="/app/shifts">
-                <Button size="sm">View Schedule</Button>
+                <Button variant="primary">View Shifts →</Button>
               </Link>
             </div>
           </div>
         )}
-      </Modal>
-
-      {/* Create Event Modal (Organizers / Admins only) */}
-      <Modal open={createOpen} onClose={() => setCreateOpen(false)} title="Create New Event">
-        <div className="space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-[#9BA99E] mb-1">Event Name</label>
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Neighborhood Park Cleanup"
-              className="w-full rounded-xl border border-[rgba(244,247,242,0.1)] bg-[#070E0A] px-3 py-2 text-sm text-[#F4F7F2]"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-[#9BA99E] mb-1">Location</label>
-            <input
-              value={locationName}
-              onChange={(e) => setLocationName(e.target.value)}
-              placeholder="e.g. Riverside Park"
-              className="w-full rounded-xl border border-[rgba(244,247,242,0.1)] bg-[#070E0A] px-3 py-2 text-sm text-[#F4F7F2]"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-medium text-[#9BA99E] mb-1">Description</label>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              rows={2}
-              placeholder="Short summary for volunteers..."
-              className="w-full rounded-xl border border-[rgba(244,247,242,0.1)] bg-[#070E0A] px-3 py-2 text-sm text-[#F4F7F2]"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-[#9BA99E] mb-1">Start Time</label>
-              <input
-                type="datetime-local"
-                value={startAt}
-                onChange={(e) => setStartAt(e.target.value)}
-                className="w-full rounded-xl border border-[rgba(244,247,242,0.1)] bg-[#070E0A] px-3 py-2 text-xs text-[#F4F7F2]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-[#9BA99E] mb-1">End Time</label>
-              <input
-                type="datetime-local"
-                value={endAt}
-                onChange={(e) => setEndAt(e.target.value)}
-                className="w-full rounded-xl border border-[rgba(244,247,242,0.1)] bg-[#070E0A] px-3 py-2 text-xs text-[#F4F7F2]"
-              />
-            </div>
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button variant="ghost" size="sm" onClick={() => setCreateOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              size="sm"
-              disabled={!title || !locationName || !startAt || !endAt || createEvent.isPending}
-              onClick={() => createEvent.mutate()}
-            >
-              {createEvent.isPending ? "Creating..." : "Publish Event"}
-            </Button>
-          </div>
-        </div>
       </Modal>
     </div>
   );

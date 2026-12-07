@@ -186,14 +186,33 @@ class MeView(APIView):
         )
 
 
-class AdminUserListView(generics.ListAPIView):
-    """Admin-only user directory with server-side search and filtering."""
+class AdminUserListView(generics.ListCreateAPIView):
+    """Admin-only user directory with server-side search, filtering, and user creation."""
 
     permission_classes = [IsAdministrator]
     serializer_class = UserSerializer
     queryset = User.objects.all().order_by("created_at")
     filterset_fields = ["role", "approval_status", "is_active"]
     search_fields = ["user_code", "username", "email", "full_name"]
+
+    @transaction.atomic
+    def create(self, request, *args, **kwargs):
+        serializer = RegisterSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        role = data.get("requested_role", UserRole.VOLUNTEER)
+        user = User.objects.create_user(
+            username=data["username"],
+            email=data["email"],
+            full_name=data["full_name"],
+            password=data["password"],
+            role=role,
+            approval_status=ApprovalStatus.APPROVED,
+            is_staff=(role == UserRole.ADMINISTRATOR),
+        )
+        if role == UserRole.VOLUNTEER:
+            Volunteer.objects.get_or_create(user=user)
+        return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
 
 
 class AdminApproveRoleView(APIView):

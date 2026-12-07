@@ -21,9 +21,19 @@ CREATE DATABASE volunteerconnect;
 cd backend
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe manage.py migrate
-.\.venv\Scripts\python.exe manage.py seed_data
+.\.venv\Scripts\python.exe manage.py seed_data --scale full
 .\.venv\Scripts\python.exe manage.py runserver
 ```
+
+### Kaggle Dataset Import (Optional)
+Place Kaggle's *Event Recommendation Engine Challenge* CSV files (`events.csv.gz`, `users.csv`, `event_attendees.csv.gz`) inside `data/kaggle/` and run:
+```powershell
+.\backend\.venv\Scripts\python.exe scripts\import_kaggle_data.py
+```
+If the Kaggle files are absent, the script automatically runs the synthetic fallback seeder (`seed_data --scale full`).
+
+### API Documentation
+Interactive Swagger UI is available at `/api/v1/docs/` (OpenAPI schema at `/api/v1/schema/`).
 
 ### 4. Frontend (React + Vite)
 ```powershell

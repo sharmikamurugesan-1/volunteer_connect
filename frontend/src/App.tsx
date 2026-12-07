@@ -28,8 +28,23 @@ const ShiftsPage = lazy(() =>
 const PeopleTeamsPage = lazy(() =>
   import("@/pages/app/PeopleTeamsPage").then((m) => ({ default: m.PeopleTeamsPage }))
 );
-const ZonesAttendancePage = lazy(() =>
-  import("@/pages/app/ZonesAttendancePage").then((m) => ({ default: m.ZonesAttendancePage }))
+const RolesPage = lazy(() =>
+  import("@/pages/app/RolesPage").then((m) => ({ default: m.RolesPage }))
+);
+const SignupsPage = lazy(() =>
+  import("@/pages/app/SignupsPage").then((m) => ({ default: m.SignupsPage }))
+);
+const SchedulePage = lazy(() =>
+  import("@/pages/app/SchedulePage").then((m) => ({ default: m.SchedulePage }))
+);
+const ZonesPage = lazy(() =>
+  import("@/pages/app/ZonesPage").then((m) => ({ default: m.ZonesPage }))
+);
+const AttendancePage = lazy(() =>
+  import("@/pages/app/AttendancePage").then((m) => ({ default: m.AttendancePage }))
+);
+const AuditLogsPage = lazy(() =>
+  import("@/pages/app/AuditLogsPage").then((m) => ({ default: m.AuditLogsPage }))
 );
 const NotificationsPage = lazy(() =>
   import("@/pages/app/NotificationsPage").then((m) => ({ default: m.NotificationsPage }))
@@ -57,7 +72,7 @@ export function AppRoutes() {
           <Route path="/register" element={<RegisterPage />} />
         </Route>
 
-        {/* Unified 7-Page Authenticated Workspace */}
+        {/* Role-Aware Authenticated Workspace */}
         <Route
           path="/app"
           element={
@@ -67,11 +82,18 @@ export function AppRoutes() {
           }
         >
           <Route index element={<DashboardPage />} />
+          <Route path="users" element={<PeopleTeamsPage />} />
+          <Route path="people" element={<PeopleTeamsPage />} />
+          <Route path="roles" element={<RolesPage />} />
           <Route path="events" element={<EventsPage />} />
           <Route path="shifts" element={<ShiftsPage />} />
-          <Route path="people" element={<PeopleTeamsPage />} />
-          <Route path="zones" element={<ZonesAttendancePage />} />
+          <Route path="signups" element={<SignupsPage />} />
+          <Route path="schedule" element={<SchedulePage />} />
+          <Route path="zones" element={<ZonesPage />} />
+          <Route path="attendance" element={<AttendancePage />} />
+          <Route path="audit-logs" element={<AuditLogsPage />} />
           <Route path="notifications" element={<NotificationsPage />} />
+          <Route path="settings" element={<ProfilePage />} />
           <Route path="profile" element={<ProfilePage />} />
         </Route>
 
