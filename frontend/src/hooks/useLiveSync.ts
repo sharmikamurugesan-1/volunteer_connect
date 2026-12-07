@@ -30,8 +30,21 @@ export function useLiveSync(enabled: boolean) {
     clearTimers();
 
     const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+    const apiBase = import.meta.env.VITE_API_BASE_URL as string | undefined;
+    let derivedWsBase = "";
+    if (!import.meta.env.VITE_WS_BASE_URL && apiBase && apiBase.startsWith("http")) {
+      try {
+        const parsed = new URL(apiBase);
+        const wsProto = parsed.protocol === "https:" ? "wss:" : "ws:";
+        derivedWsBase = `${wsProto}//${parsed.host}/ws`;
+      } catch {
+        derivedWsBase = "";
+      }
+    }
     const wsUrl = import.meta.env.VITE_WS_BASE_URL
       ? `${import.meta.env.VITE_WS_BASE_URL}/live/`
+      : derivedWsBase
+      ? `${derivedWsBase}/live/`
       : `${protocol}//${window.location.host}/ws/live/`;
 
     try {

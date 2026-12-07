@@ -112,8 +112,8 @@ else:
         }
     }
 
-# Real-time Channel Layer (Redis by default)
-if os.environ.get("USE_INMEMORY_CHANNEL_LAYER") == "1":
+# Real-time Channel Layer (Redis when REDIS_URL is configured; InMemory fallback when absent)
+if os.environ.get("USE_INMEMORY_CHANNEL_LAYER") == "1" or (not DEBUG and not os.environ.get("REDIS_URL")):
     CHANNEL_LAYERS = {
         "default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}
     }
@@ -143,6 +143,10 @@ USE_TZ = True
 
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
+}
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
@@ -164,10 +168,11 @@ if RENDER_HOSTNAME:
     _render_origin = f"https://{RENDER_HOSTNAME}"
     if _render_origin not in CSRF_TRUSTED_ORIGINS:
         CSRF_TRUSTED_ORIGINS.append(_render_origin)
+_default_samesite = "Lax" if DEBUG else "None"
 SESSION_COOKIE_HTTPONLY = True
-SESSION_COOKIE_SAMESITE = os.environ.get("SESSION_COOKIE_SAMESITE", "Lax")
+SESSION_COOKIE_SAMESITE = os.environ.get("SESSION_COOKIE_SAMESITE", _default_samesite)
 CSRF_COOKIE_HTTPONLY = False  # Readable by Axios/fetch for X-CSRFToken header
-CSRF_COOKIE_SAMESITE = os.environ.get("CSRF_COOKIE_SAMESITE", "Lax")
+CSRF_COOKIE_SAMESITE = os.environ.get("CSRF_COOKIE_SAMESITE", _default_samesite)
 
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
