@@ -70,67 +70,67 @@ class Command(BaseCommand):
 
         now = timezone.now().replace(minute=0, second=0, microsecond=0)
         evt1, _ = Event.objects.get_or_create(
-            title="Metro Community Food & Relief Drive",
+            title="Community Cleanup",
             defaults={
                 "organizer": org1,
-                "description": "Multi-zone weekend community distribution and logistics coordination.",
-                "location_name": "Civic Grounds Hall A",
+                "description": "Multi-zone weekend community cleanup and neighborhood beautification.",
+                "location_name": "North Zone",
                 "start_at": now + timedelta(days=2, hours=2),
                 "end_at": now + timedelta(days=2, hours=12),
                 "status": EventStatus.PUBLISHED,
             },
         )
         evt2, _ = Event.objects.get_or_create(
-            title="City Greenathon 10K Support",
+            title="Food Distribution",
             defaults={
                 "organizer": org2,
-                "description": "Hydration, route marshaling, and runner check-in shifts.",
-                "location_name": "Marina Promenade",
-                "start_at": now + timedelta(days=5, hours=1),
-                "end_at": now + timedelta(days=5, hours=9),
+                "description": "Supply sorting, inventory audit, and community food parcel distribution.",
+                "location_name": "Central Zone",
+                "start_at": now + timedelta(days=4, hours=1),
+                "end_at": now + timedelta(days=4, hours=9),
                 "status": EventStatus.PUBLISHED,
             },
         )
         evt3, _ = Event.objects.get_or_create(
-            title="Neighborhood Digital Literacy Camp",
+            title="Tree Plantation",
             defaults={
                 "organizer": org1,
-                "description": "Upcoming community workshop (draft planning).",
-                "location_name": "Central Library Annex",
-                "start_at": now + timedelta(days=10, hours=3),
-                "end_at": now + timedelta(days=10, hours=10),
-                "status": EventStatus.DRAFT,
+                "description": "Early wave marshaling and green belt tree plantation drive.",
+                "location_name": "South Zone",
+                "start_at": now + timedelta(days=8, hours=3),
+                "end_at": now + timedelta(days=8, hours=10),
+                "status": EventStatus.PUBLISHED,
             },
         )
 
-        z1, _ = Zone.objects.get_or_create(event=evt1, name="Registration & Check-In", defaults={"zone_lead": zl1, "description": "Main entrance badge desk"})
-        z2, _ = Zone.objects.get_or_create(event=evt1, name="Supply & Logistics Bay", defaults={"zone_lead": zl2, "description": "Loading dock & inventory"})
-        z3, _ = Zone.objects.get_or_create(event=evt2, name="Start Line Gate", defaults={"zone_lead": zl1, "description": "Runner wave marshaling"})
-        z4, _ = Zone.objects.get_or_create(event=evt2, name="Hydration Point B", defaults={"zone_lead": zl2, "description": "5K turnaround water station"})
+        z1, _ = Zone.objects.get_or_create(event=evt1, name="North Zone", defaults={"zone_lead": zl1, "description": "Main check-in and cleanup sector"})
+        z2, _ = Zone.objects.get_or_create(event=evt2, name="Central Zone", defaults={"zone_lead": zl2, "description": "Supply & inventory hub"})
+        z3, _ = Zone.objects.get_or_create(event=evt3, name="South Zone", defaults={"zone_lead": zl1, "description": "Plantation & marshaling sector"})
+        z4, _ = Zone.objects.get_or_create(event=evt2, name="West Zone", defaults={"zone_lead": zl2, "description": "Secondary distribution point"})
 
         s1, _ = Shift.objects.get_or_create(
-            event=evt1, zone=z1, title="Morning Check-In Desk",
-            defaults={"start_at": evt1.start_at, "end_at": evt1.start_at + timedelta(hours=4), "capacity": 5, "status": ShiftStatus.PUBLISHED},
+            event=evt1, zone=z1, title="Morning Check-in Desk",
+            defaults={"start_at": evt1.start_at, "end_at": evt1.start_at + timedelta(hours=2), "capacity": 5, "status": ShiftStatus.PUBLISHED},
         )
         s2, _ = Shift.objects.get_or_create(
-            event=evt1, zone=z2, title="Morning Supply Sorting",
-            defaults={"start_at": evt1.start_at, "end_at": evt1.start_at + timedelta(hours=4), "capacity": 4, "status": ShiftStatus.PUBLISHED},
+            event=evt2, zone=z2, title="Morning Supply Sorting",
+            defaults={"start_at": evt2.start_at, "end_at": evt2.start_at + timedelta(hours=2), "capacity": 4, "status": ShiftStatus.PUBLISHED},
         )
         s3, _ = Shift.objects.get_or_create(
-            event=evt1, zone=z1, title="Afternoon Check-In Desk",
-            defaults={"start_at": evt1.start_at + timedelta(hours=4), "end_at": evt1.start_at + timedelta(hours=8), "capacity": 3, "status": ShiftStatus.PUBLISHED},
+            event=evt1, zone=z1, title="Afternoon Check-in Desk",
+            defaults={"start_at": evt1.start_at + timedelta(hours=4), "end_at": evt1.start_at + timedelta(hours=6), "capacity": 3, "status": ShiftStatus.PUBLISHED},
         )
         s4, _ = Shift.objects.get_or_create(
-            event=evt2, zone=z3, title="Early Wave Marshaling",
-            defaults={"start_at": evt2.start_at, "end_at": evt2.start_at + timedelta(hours=3), "capacity": 6, "status": ShiftStatus.PUBLISHED},
+            event=evt3, zone=z3, title="Early Wave Marshalling",
+            defaults={"start_at": evt3.start_at, "end_at": evt3.start_at + timedelta(hours=2), "capacity": 6, "status": ShiftStatus.PUBLISHED},
         )
         s5, _ = Shift.objects.get_or_create(
-            event=evt2, zone=z4, title="Mid-Race Hydration Crew",
-            defaults={"start_at": evt2.start_at + timedelta(hours=3), "end_at": evt2.start_at + timedelta(hours=6), "capacity": 4, "status": ShiftStatus.PUBLISHED},
+            event=evt2, zone=z4, title="Mid-Day Distribution Crew",
+            defaults={"start_at": evt2.start_at + timedelta(hours=3), "end_at": evt2.start_at + timedelta(hours=5), "capacity": 4, "status": ShiftStatus.PUBLISHED},
         )
         s6, _ = Shift.objects.get_or_create(
-            event=evt1, zone=z2, title="Closing Inventory Audit",
-            defaults={"start_at": evt1.start_at + timedelta(hours=6), "end_at": evt1.start_at + timedelta(hours=9), "capacity": 2, "status": ShiftStatus.DRAFT},
+            event=evt2, zone=z2, title="Closing Inventory Audit",
+            defaults={"start_at": evt2.start_at + timedelta(hours=6), "end_at": evt2.start_at + timedelta(hours=8), "capacity": 2, "status": ShiftStatus.PUBLISHED},
         )
 
         # Sample initial signups

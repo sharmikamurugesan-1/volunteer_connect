@@ -263,24 +263,50 @@ export function LandingPage() {
           <div className="grid grid-cols-1 lg:grid-cols-[0.9fr_1.25fr] gap-4 mb-4">
             <div className="vc-card">
               <h3 className="font-display text-[13px] font-bold text-[#e9f2ed] m-0">
-                Role Portals
+                Role Distribution
               </h3>
               <p className="text-[10px] text-[#91a99f] mt-1 mb-4">
-                Select a role to enter its live workspace
+                Select a portal role to sign in &amp; manage
               </p>
-              <div className="grid gap-2">
-                {Object.entries(DEMO_ACCOUNTS).map(([roleKey, info]) => (
-                  <button
-                    key={roleKey}
-                    type="button"
-                    disabled={switching}
-                    onClick={() => handleDemoSwitch(roleKey)}
-                    className="flex justify-between items-center bg-[rgba(5,21,16,0.46)] hover:bg-[#143329] px-3 py-2.5 rounded-[9px] border border-[rgba(139,205,183,0.1)] text-[11px] text-[#e9f2ed] transition-colors cursor-pointer"
-                  >
-                    <span className="font-bold">{info.label} Portal</span>
-                    <span className="text-[#c5e88a] font-bold">Enter →</span>
-                  </button>
-                ))}
+              <div className="grid grid-cols-1 sm:grid-cols-[138px_1fr] items-center gap-4">
+                <div
+                  className="w-[128px] h-[128px] rounded-full grid place-items-center relative mx-auto"
+                  style={{
+                    background:
+                      "conic-gradient(#c5e88a 0 44%, #70d6c0 44% 66%, #9db9ef 66% 88%, #e8d6b5 88% 100%)",
+                  }}
+                >
+                  <div className="absolute inset-[17px] rounded-full bg-[#123027]" />
+                  <div className="relative z-10 text-center">
+                    <strong className="block font-display text-[22px] text-[#e9f2ed]">4</strong>
+                    <span className="text-[8px] text-[#91a99f] tracking-[1px]">PORTALS</span>
+                  </div>
+                </div>
+                <div className="grid gap-2">
+                  {[
+                    { key: "VOLUNTEER", label: "Volunteers", color: "#c5e88a" },
+                    { key: "ORGANIZER", label: "Organizers", color: "#70d6c0" },
+                    { key: "ZONE_LEAD", label: "Zone Leads", color: "#9db9ef" },
+                    { key: "ADMINISTRATOR", label: "Administrators", color: "#e8d6b5" },
+                  ].map((r) => (
+                    <button
+                      key={r.key}
+                      type="button"
+                      disabled={switching}
+                      onClick={() => handleDemoSwitch(r.key)}
+                      className="flex justify-between items-center bg-[rgba(5,21,16,0.46)] hover:bg-[#143329] px-2.5 py-2 rounded-[9px] border border-[rgba(139,205,183,0.08)] text-[10px] text-[#e9f2ed] cursor-pointer transition-colors"
+                    >
+                      <span className="flex items-center gap-2">
+                        <i
+                          className="w-2.5 h-2.5 rounded-full inline-block"
+                          style={{ backgroundColor: r.color }}
+                        />
+                        {r.label}
+                      </span>
+                      <b className="text-[#c5e88a]">Enter →</b>
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
@@ -323,68 +349,107 @@ export function LandingPage() {
             </div>
           </div>
 
-          {/* Upcoming Events Table */}
-          <div className="vc-card !p-0 overflow-hidden">
-            <div className="px-4 py-4 flex justify-between items-center gap-3">
-              <div>
-                <h3 className="font-display text-[13px] font-bold text-[#e9f2ed] m-0">
-                  Upcoming Events
-                </h3>
-                <p className="text-[10px] text-[#91a99f] mt-1 m-0">
-                  Published and scheduled events
-                </p>
+          {/* Bottom Grid: Upcoming Events + Recent Activity */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+            <div className="vc-card !p-0 overflow-hidden">
+              <div className="px-4 py-4 flex justify-between items-center gap-3">
+                <div>
+                  <h3 className="font-display text-[13px] font-bold text-[#e9f2ed] m-0">
+                    Upcoming Events
+                  </h3>
+                  <p className="text-[10px] text-[#91a99f] mt-1 m-0">
+                    Published and scheduled events
+                  </p>
+                </div>
+                <Link to="/events">
+                  <Button variant="ghost" size="sm">
+                    View all →
+                  </Button>
+                </Link>
               </div>
-              <Link to="/events">
-                <Button variant="ghost" size="sm">
-                  View all →
-                </Button>
-              </Link>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr>
-                    <th className="text-left text-[9px] uppercase tracking-wider text-[#88a69a] font-extrabold bg-[rgba(4,15,9,0.28)] px-4 py-2.5">
-                      Event
-                    </th>
-                    <th className="text-left text-[9px] uppercase tracking-wider text-[#88a69a] font-extrabold bg-[rgba(4,15,9,0.28)] px-4 py-2.5">
-                      Date
-                    </th>
-                    <th className="text-left text-[9px] uppercase tracking-wider text-[#88a69a] font-extrabold bg-[rgba(4,15,9,0.28)] px-4 py-2.5">
-                      Location
-                    </th>
-                    <th className="text-left text-[9px] uppercase tracking-wider text-[#88a69a] font-extrabold bg-[rgba(4,15,9,0.28)] px-4 py-2.5">
-                      Status
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {events.slice(0, 5).map((e) => (
-                    <tr
-                      key={e.id}
-                      className="border-t border-[rgba(139,205,183,0.09)] hover:bg-[rgba(190,242,100,0.025)]"
-                    >
-                      <td className="px-4 py-3 text-[11px] font-semibold text-[#e9f2ed]">
-                        {e.title}
-                      </td>
-                      <td className="px-4 py-3 text-[11px] text-[#d9e4d6]">
-                        {new Date(e.start_at).toLocaleDateString()}
-                      </td>
-                      <td className="px-4 py-3 text-[11px] text-[#91a99f]">{e.location_name}</td>
-                      <td className="px-4 py-3">
-                        <Badge tone="live">{e.status}</Badge>
-                      </td>
-                    </tr>
-                  ))}
-                  {events.length === 0 && (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse">
+                  <thead>
                     <tr>
-                      <td colSpan={4} className="text-center py-6 text-[11px] text-[#91a99f]">
-                        No events published yet.
-                      </td>
+                      <th className="text-left text-[9px] uppercase tracking-wider text-[#88a69a] font-extrabold bg-[rgba(4,15,9,0.28)] px-4 py-2.5">
+                        Event
+                      </th>
+                      <th className="text-left text-[9px] uppercase tracking-wider text-[#88a69a] font-extrabold bg-[rgba(4,15,9,0.28)] px-4 py-2.5">
+                        Date
+                      </th>
+                      <th className="text-left text-[9px] uppercase tracking-wider text-[#88a69a] font-extrabold bg-[rgba(4,15,9,0.28)] px-4 py-2.5">
+                        Zone
+                      </th>
+                      <th className="text-left text-[9px] uppercase tracking-wider text-[#88a69a] font-extrabold bg-[rgba(4,15,9,0.28)] px-4 py-2.5">
+                        Status
+                      </th>
                     </tr>
-                  )}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {events.slice(0, 5).map((e) => (
+                      <tr
+                        key={e.id}
+                        className="border-t border-[rgba(139,205,183,0.09)] hover:bg-[rgba(190,242,100,0.025)]"
+                      >
+                        <td className="px-4 py-3 text-[11px] font-semibold text-[#e9f2ed]">
+                          {e.title}
+                        </td>
+                        <td className="px-4 py-3 text-[11px] text-[#d9e4d6]">
+                          {new Date(e.start_at).toLocaleDateString()}
+                        </td>
+                        <td className="px-4 py-3 text-[11px] text-[#91a99f]">{e.location_name}</td>
+                        <td className="px-4 py-3">
+                          <Badge tone="live">{e.status}</Badge>
+                        </td>
+                      </tr>
+                    ))}
+                    {events.length === 0 && (
+                      <tr>
+                        <td colSpan={4} className="text-center py-6 text-[11px] text-[#91a99f]">
+                          No events published yet.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="vc-card">
+              <div className="flex justify-between items-center mb-4">
+                <div>
+                  <h3 className="font-display text-[13px] font-bold text-[#e9f2ed] m-0">
+                    Recent Activity
+                  </h3>
+                  <p className="text-[10px] text-[#91a99f] mt-1 m-0">Latest platform updates</p>
+                </div>
+                <Link to="/login">
+                  <Button variant="ghost" size="sm">
+                    Audit logs →
+                  </Button>
+                </Link>
+              </div>
+              <div className="grid">
+                {shifts.slice(0, 3).map((s) => (
+                  <div key={s.id} className="vc-timeline-item">
+                    <div className="vc-timeline-dot" />
+                    <div>
+                      <strong className="text-[11px] text-[#e9f2ed]">{s.title}</strong>
+                      <p className="text-[10px] text-[#91a99f] my-1">
+                        {s.event_title} · {s.zone_name}
+                      </p>
+                      <span className="text-[10px] text-[#91a99f]">
+                        {s.confirmed_count}/{s.capacity} assigned · {s.status}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+                {shifts.length === 0 && (
+                  <div className="text-[11px] text-[#91a99f] py-6 text-center">
+                    No recent shift activity yet.
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </main>
