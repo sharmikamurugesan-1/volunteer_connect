@@ -1,6 +1,7 @@
 from pathlib import Path
 import os
 from urllib.parse import urlparse
+from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -96,10 +97,16 @@ elif os.environ.get("DATABASE_URL"):
             "NAME": _db_url.path.lstrip("/"),
             "USER": _db_url.username or "",
             "PASSWORD": _db_url.password or "",
-            "HOST": _db_url.hostname or "127.0.0.1",
+            "HOST": _db_url.hostname or "",
             "PORT": str(_db_url.port or "5432"),
+            "CONN_MAX_AGE": 60,
         }
     }
+elif not DEBUG and not os.environ.get("DB_HOST"):
+    raise ImproperlyConfigured(
+        "DATABASE_URL environment variable is required when DJANGO_DEBUG=False. "
+        "Attach your Render PostgreSQL Internal Database URL as DATABASE_URL."
+    )
 else:
     DATABASES = {
         "default": {
